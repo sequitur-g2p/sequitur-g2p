@@ -8,3 +8,4 @@ sequitur.egg-info/
 tmp-test-install/
 dist/
 tests/002/cmudict-0.7b
+/sequitur_g2p.egg-info/
