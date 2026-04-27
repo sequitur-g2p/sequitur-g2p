@@ -1,4 +1,3 @@
-
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1668 $"
 __date__ = "$LastChangedDate: 2007-06-02 18:14:47 +0200 (Sat, 02 Jun 2007) $"
@@ -27,6 +26,7 @@ negligent actions or intended actions or fraudulent concealment.
 """
 
 import sequitur_
+
 
 class Result:
     def __init__(self, name=None, tableFile=None, print_header=False):
@@ -120,12 +120,8 @@ class Result:
         else:
             return "%d (n/a)" % n
 
-    stringError = property(
-        lambda self: self.relativeCount(self.nStringsIncorrect, self.nStrings)
-    )
-    symbolError = property(
-        lambda self: self.relativeCount(self.nSymbolsIncorrect, self.nSymbols)
-    )
+    stringError = property(lambda self: self.relativeCount(self.nStringsIncorrect, self.nStrings))
+    symbolError = property(lambda self: self.relativeCount(self.nSymbolsIncorrect, self.nSymbols))
 
     def __getattr__(self, attr):
         if attr.startswith("rc:"):
@@ -175,7 +171,7 @@ def showAlignedResult(source, alignment, errors, out):
             vis.append("%s" % rr)
         else:
             vis.append("\033[0;31m%s/%s\033[0m" % (rr, ss))
-    print(u"%s\t%s\t(%d errors)" % ("".join(source), " ".join(vis), errors), file=out)
+    print("%s\t%s\t(%d errors)" % ("".join(source), " ".join(vis), errors), file=out)
 
 
 def collateSample(sample):

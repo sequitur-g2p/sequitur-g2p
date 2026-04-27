@@ -54,16 +54,17 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
-import sys
 import codecs
 import pickle
-from xml.etree.ElementTree import ElementTree, SubElement
+import sys
 from itertools import starmap
+from xml.etree.ElementTree import ElementTree, SubElement
+
 ifilter = filter
 import mGramCounts
-from sequitur import Segmenter, Translator
 from g2p import loadBlissLexicon
 from misc import gOpenIn, gOpenOut
+from sequitur import Segmenter, Translator
 
 # ===========================================================================
 nonLmTokens = set(
@@ -236,17 +237,11 @@ class HybridEventGenerator(EventGenerator):
             return self.fragmentize(w)
 
     def frobnicateWithFragmentRange(self, rawWords):
-        return mGramCounts.mGramsFromSequence(
-            [f for w in rawWords for f in self.frobnicateWord(w)], self.order
-        )
+        return mGramCounts.mGramsFromSequence([f for w in rawWords for f in self.frobnicateWord(w)], self.order)
 
     def frobnicateWithTrueWordRange(self, rawWords):
         for i in range(len(rawWords)):
-            history = [
-                f
-                for w in rawWords[max(0, i - self.order) : i]
-                for f in self.frobnicateWord(w)
-            ]
+            history = [f for w in rawWords[max(0, i - self.order) : i] for f in self.frobnicateWord(w)]
             for f in self.frobnicateWord(rawWords[i]):
                 yield tuple(reversed(history)), f
                 history.append(f)
@@ -433,9 +428,7 @@ def main(options, args):
         print("creating sequence model counts ...")
         counts = mGramCounts.SimpleMultifileStorage()
         counts.addIter(events(gOpenIn(options.text, defaultEncoding)))
-        mGramCounts.TextStorage.write(
-            gOpenOut(options.write_counts, defaultEncoding), counts
-        )
+        mGramCounts.TextStorage.write(gOpenOut(options.write_counts, defaultEncoding), counts)
 
     # 7. dump list of OOV words and their corresponding fragmentation
     if options.write_fragments:
@@ -461,9 +454,7 @@ def main(options, args):
 def cli():
     import optparse
 
-    optparser = optparse.OptionParser(
-        usage="%prog [OPTION]... FILE...\n" + __doc__, version="%prog " + __version__
-    )
+    optparser = optparse.OptionParser(usage="%prog [OPTION]... FILE...\n" + __doc__, version="%prog " + __version__)
     optparser.add_option(
         "-e",
         "--encoding",
@@ -471,12 +462,8 @@ def cli():
         help="use character set encoding ENC",
         metavar="ENC",
     )
-    optparser.add_option(
-        "-t", "--text", help="read original LM training data from FILE", metavar="FILE"
-    )
-    optparser.add_option(
-        "-l", "--lexicon", help="""use FILE as baseline lexicon""", metavar="FILE"
-    )
+    optparser.add_option("-t", "--text", help="read original LM training data from FILE", metavar="FILE")
+    optparser.add_option("-l", "--lexicon", help="""use FILE as baseline lexicon""", metavar="FILE")
     optparser.add_option(
         "--subliminal-lexicon",
         help="""use FILE as subliminal lexicon ("known unknown" words)""",
@@ -491,30 +478,23 @@ def cli():
         "-g",
         "--g2p",
         dest="g2pModel",
-        help="use Sequitur grapheme-to-phoneme model FILE to"
-        "fragmentize unknown words",
+        help="use Sequitur grapheme-to-phoneme model FILE tofragmentize unknown words",
         metavar="FILE",
     )
 
-    optparser.add_option(
-        "--write-lexicon", help="""write new lexicon to FILE""", metavar="FILE"
-    )
+    optparser.add_option("--write-lexicon", help="""write new lexicon to FILE""", metavar="FILE")
     optparser.add_option(
         "--write-fragments",
         help="""write OOV words and their fragmentation to FILE""",
         metavar="FILE",
     )
-    optparser.add_option(
-        "--write-lm-text", help="""write new LM text to FILE""", metavar="FILE"
-    )
+    optparser.add_option("--write-lm-text", help="""write new LM text to FILE""", metavar="FILE")
     optparser.add_option(
         "--write-tokens",
         help="write list of sequence model tokens to FILE",
         metavar="FILE",
     )
-    optparser.add_option(
-        "--model-type", help="type of model: flat-hybrid, fragments, phonemes"
-    )
+    optparser.add_option("--model-type", help="type of model: flat-hybrid, fragments, phonemes")
     optparser.add_option(
         "--range-type",
         default="fragments",
@@ -534,9 +514,7 @@ def cli():
         help="write new LM events to FILE (mainly for testing)",
         metavar="FILE",
     )
-    optparser.add_option(
-        "--write-counts", help="write new LM counts to FILE", metavar="FILE"
-    )
+    optparser.add_option("--write-counts", help="write new LM counts to FILE", metavar="FILE")
     options, args = optparser.parse_args()
 
     global defaultEncoding

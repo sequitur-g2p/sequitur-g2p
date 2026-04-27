@@ -28,9 +28,11 @@ negligent actions or intended actions or fraudulent concealment.
 
 import marshal
 import os
+
+import SparseVector
+
 from mGramCounts import AbstractFileStorage
 from misc import restartable
-import SparseVector
 
 
 class StoredCounts(AbstractFileStorage):

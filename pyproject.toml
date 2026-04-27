@@ -50,6 +50,7 @@ dev = [
     "cibuildwheel",
     "auditwheel",
     "cryptography",
+    "ruff",
 ]
 
 [tool.setuptools]
@@ -75,6 +76,18 @@ py-modules = [
 [build-system]
 requires = ["setuptools>=61", "wheel", "numpy>=1.14.2", "swig>=4.2.1"]
 build-backend = "setuptools.build_meta"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

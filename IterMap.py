@@ -25,7 +25,10 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
-import copy, itertools, heapq
+import copy
+import heapq
+import itertools
+
 from misc import restartable
 
 # ===========================================================================
@@ -141,6 +144,7 @@ def aggregate(seq):
 
 
 aggregate = restartable(aggregate)
+
 
 # ===========================================================================
 def leftJoin(seqA, seqB):

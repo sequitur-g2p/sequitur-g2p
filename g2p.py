@@ -34,12 +34,13 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
+import codecs
 import math
 import sys
+
 import SequiturTool
-from sequitur import Translator
 from misc import gOpenIn, gOpenOut
-import codecs
+from sequitur import Translator
 
 
 # ===========================================================================
@@ -59,9 +60,7 @@ def pronunciationsFromXmlLexicon(xml):
     pronunciations = {}
     lexicon = xml.getroot()
     for lemma in lexicon.getiterator("lemma"):
-        orth = [
-            orth.text.strip() for orth in lemma.findall("orth") if orth.text is not None
-        ]
+        orth = [orth.text.strip() for orth in lemma.findall("orth") if orth.text is not None]
         phon = [tuple((phon.text or "").split()) for phon in lemma.findall("phon")]
         for w in orth:
             if w in pronunciations:
@@ -92,9 +91,7 @@ def loadG2PSample(fname):
     else:
         firstLine = gOpenIn(fname, defaultEncoding).readline()
         if firstLine.startswith("<?xml"):
-            sample = [
-                (tuple(orth), tuple(phon)) for orth, phon in loadBlissLexicon(fname)
-            ]
+            sample = [(tuple(orth), tuple(phon)) for orth, phon in loadBlissLexicon(fname)]
         else:
             sample = loadPlainSample(fname)
     return sample
@@ -213,10 +210,7 @@ def mainApply(translator, options, output_file):
                         break
                     posterior = math.exp(logLik - nBest.logLikTotal)
                     print(
-                        (
-                            "%s\t%d\t%f\t%s"
-                            % (word, nVariants, posterior, " ".join(result))
-                        ),
+                        ("%s\t%d\t%f\t%s" % (word, nVariants, posterior, " ".join(result))),
                         file=output_file,
                     )
                     totalPosterior += posterior
@@ -298,9 +292,7 @@ def main(options, args):
         translator.reportStats(log_stdout)
 
     if options.applySample:
-        mainApply(
-            translator, options, gOpenOut("-", options.encoding or defaultEncoding)
-        )
+        mainApply(translator, options, gOpenOut("-", options.encoding or defaultEncoding))
         translator.reportStats(log_stderr)
 
     if options.applyWord:
@@ -310,6 +302,7 @@ def main(options, args):
 # ===========================================================================
 def cli():
     import optparse
+
     import tool
 
     optparser = optparse.OptionParser(
@@ -334,8 +327,7 @@ def cli():
     optparser.add_option(
         "--test-segmental",
         action="store_true",
-        help="evaluate only at segmental level, i.e. do not count "
-        "syllable boundaries and stress marks",
+        help="evaluate only at segmental level, i.e. do not count syllable boundaries and stress marks",
     )
     optparser.add_option(
         "-B",
@@ -362,8 +354,7 @@ def cli():
         "-V",
         "--variants-mass",
         type="float",
-        help="generate pronunciation variants until \\sum_i p(var_i) >= Q "
-        "(only effective with --apply)",
+        help="generate pronunciation variants until \\sum_i p(var_i) >= Q (only effective with --apply)",
         metavar="Q",
     )
     optparser.add_option(

@@ -31,6 +31,7 @@ negligent actions or intended actions or fraudulent concealment.
 
 import pickle
 import sys
+
 from xmlwriter import XmlWriter
 
 
@@ -124,7 +125,7 @@ def writeAsFsa(model, xml, shouldMakeClosure=True):
 
 
 def main(options, args):
-    model = pickle.load(open(options.modelFile, "rb"),encoding=options.encoding)
+    model = pickle.load(open(options.modelFile, "rb"), encoding=options.encoding)
     with open(options.fsaFile, "wb") as out:
         writeAsFsa(model, XmlWriter(out, "UTF-8"))
 
@@ -132,20 +133,13 @@ def main(options, args):
 # ===========================================================================
 if __name__ == "__main__":
     import optparse
+
     import tool
 
-    optparser = optparse.OptionParser(
-        usage="%prog [OPTION]... FILE...\n" + __doc__, version="%prog " + __version__
-    )
+    optparser = optparse.OptionParser(usage="%prog [OPTION]... FILE...\n" + __doc__, version="%prog " + __version__)
     tool.addOptions(optparser)
-    optparser.add_option(
-        "-e", "--encoding", default="UTF-8",help="read model in given ENCODING", metavar="ENC"
-    )
-    optparser.add_option(
-        "-m", "--model", dest="modelFile", help="read model from FILE", metavar="FILE"
-    )
-    optparser.add_option(
-        "-o", "--fsa", dest="fsaFile", help="write fsa to FILE", metavar="FILE"
-    )
+    optparser.add_option("-e", "--encoding", default="UTF-8", help="read model in given ENCODING", metavar="ENC")
+    optparser.add_option("-m", "--model", dest="modelFile", help="read model from FILE", metavar="FILE")
+    optparser.add_option("-o", "--fsa", dest="fsaFile", help="write fsa to FILE", metavar="FILE")
     options, args = optparser.parse_args()
     tool.run(main, options, args)

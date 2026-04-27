@@ -1,4 +1,3 @@
-
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1691 $"
 __date__ = "$LastChangedDate: 2011-08-03 15:38:08 +0200 (Wed, 03 Aug 2011) $"
@@ -26,23 +25,25 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
-from collections import defaultdict
+import operator
 import os.path
 import pickle
-import operator
-import numpy as num
-from sequitur import (
-    Sequitur,
-    ModelTemplate,
-    DefaultDiscountAdjuster,
-    StaticDiscounts,
-    FixedDiscounts,
-    EagerDiscountAdjuster,
-)
-from sequitur import Translator
-from Evaluation import Evaluator
-from tool import UsageError
 import sys
+from collections import defaultdict
+
+import numpy as num
+
+from Evaluation import Evaluator
+from sequitur import (
+    DefaultDiscountAdjuster,
+    EagerDiscountAdjuster,
+    FixedDiscounts,
+    ModelTemplate,
+    Sequitur,
+    StaticDiscounts,
+    Translator,
+)
+from tool import UsageError
 
 
 class OnlineTester(object):
@@ -55,8 +56,7 @@ class OnlineTester(object):
         translator = Translator(model)
         result = self.evaluator.evaluate(translator)
         print(
-            "ER %s: string errors %s    symbol errors %s"
-            % (self.name, result.stringError, result.symbolError),
+            "ER %s: string errors %s    symbol errors %s" % (self.name, result.stringError, result.symbolError),
             file=log,
         )
 
@@ -106,14 +106,11 @@ class Tool:
             self.develSample = []
         elif self.options.develSample.endswith("%"):
             portion = float(self.options.develSample.rstrip("% ")) / 100.0
-            self.trainSample, self.develSample = partition_sample(
-                self.trainSample, portion
-            )
+            self.trainSample, self.develSample = partition_sample(self.trainSample, portion)
         else:
             self.develSample = self.loadSample(self.options.develSample)
         print(
-            "training sample: %d + %d devel"
-            % (len(self.trainSample), len(self.develSample)),
+            "training sample: %d + %d devel" % (len(self.trainSample), len(self.develSample)),
             file=self.log,
         )
 
@@ -153,9 +150,7 @@ class Tool:
             else:
                 lc = tuple(map(int, spec.split(",")))
                 template.setLengthConstraints(*lc)
-        template.allowEmergenceOfNewMultigrams(
-            not bool(self.options.shouldSuppressNewMultigrams)
-        )
+        template.allowEmergenceOfNewMultigrams(not bool(self.options.shouldSuppressNewMultigrams))
         template.useMaximumApproximation(bool(self.options.viterbi))
 
         if self.options.minIterations > self.options.maxIterations:
@@ -179,13 +174,9 @@ class Tool:
             if self.develSample:
                 template.observers.append(OnlineTester("devel", self.develSample))
             if self.options.testSample:
-                template.observers.append(
-                    OnlineTester("test", self.loadSample(self.options.testSample))
-                )
+                template.observers.append(OnlineTester("test", self.loadSample(self.options.testSample)))
 
-        estimationContext = template.makeContext(
-            compiledTrainSample, compiledDevelSample, initialModel
-        )
+        estimationContext = template.makeContext(compiledTrainSample, compiledDevelSample, initialModel)
         del initialModel
 
         estimationContext.log = self.log
@@ -239,9 +230,7 @@ class Tool:
                 file=self.log,
             )
             if not self.develSample:
-                print(
-                    "error: cannot do --self-test without --devel sample", file=self.log
-                )
+                print("error: cannot do --self-test without --devel sample", file=self.log)
             else:
                 translator = Translator(model)
                 evaluator = Evaluator()
@@ -298,9 +287,7 @@ def addTrainOptions(optparser):
         action="store_true",
         help="Transpose model, i.e. do phoneme-to-grapheme conversion",
     )
-    optparser.add_option(
-        "-m", "--model", dest="modelFile", help="read model from FILE", metavar="FILE"
-    )
+    optparser.add_option("-m", "--model", dest="modelFile", help="read model from FILE", metavar="FILE")
     optparser.add_option(
         "-n",
         "--write-model",
@@ -382,6 +369,4 @@ def addTrainOptions(optparser):
         action="store_true",
         help="re-adjust discounts in each iteration",
     )
-    optparser.add_option(
-        "--fixed-discount", help="set discount to D and keep it fixed", metavar="D"
-    )
+    optparser.add_option("--fixed-discount", help="set discount to D and keep it fixed", metavar="D")

@@ -10,7 +10,6 @@ example usage:
 
 """
 
-
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1668 $"
 __date__ = "$LastChangedDate: 2007-06-02 18:14:47 +0200 (Sat, 02 Jun 2007) $"
@@ -39,22 +38,23 @@ negligent actions or intended actions or fraudulent concealment.
 """
 
 import itertools
-import misc
-import sys
 import marshal
 import os
+import sys
 import tempfile
-from heapq import heappush, heappop, heapreplace
-from misc import gOpenIn, gOpenOut
+from heapq import heappop, heappush, heapreplace
+
+import misc
 
 # ===========================================================================
 from IterMap import (
-    mergeSort,
-    # aggregate,
-    consolidate,
     assertIsConsolidated,
     # assertIsSortedAndConsolidated,
+    # aggregate,
+    consolidate,
+    mergeSort,
 )
+from misc import gOpenIn, gOpenOut
 
 
 class Storage(object):
@@ -236,7 +236,7 @@ class AbstractMultifileStorage(Storage):
     isMutable = True
     isConsolidated = False
 
-    inMemoryLimit = 10 ** 6
+    inMemoryLimit = 10**6
 
     def __init__(self, dir=None):
         self.dir = tempfile.mkdtemp(dir=dir)
@@ -375,9 +375,7 @@ class BiHeapMultifileStorage(AbstractMultifileStorage):
 
         if self.secondary:
             self.secondary.sort()
-            self.nStoredItems += writeToFile(
-                self.newFile(), consolidate(self.secondary)
-            )
+            self.nStoredItems += writeToFile(self.newFile(), consolidate(self.secondary))
         self.secondary = []
 
         self.isUnderfull = True
@@ -673,9 +671,7 @@ def main(options, args):
     elif options.read:
         if len(options.read) > 1:
             counts = createStorage(options)
-            counts.addIter(
-                consolidate(mergeSort([TextStorage(fname) for fname in options.read]))
-            )
+            counts.addIter(consolidate(mergeSort([TextStorage(fname) for fname in options.read])))
         else:
             counts = TextStorage(options.read[0])
     else:
@@ -695,10 +691,7 @@ def main(options, args):
         TextStorage.write(countFile, counts)
 
     if options.counts_of_counts:
-        coc = [
-            countsOfCounts(mGramReduceToOrder(counts, order))
-            for order in range(options.order)
-        ]
+        coc = [countsOfCounts(mGramReduceToOrder(counts, order)) for order in range(options.order)]
         import pprint
 
         pprint.pprint(coc, misc.gOpenOut(options.counts_of_counts))
@@ -706,6 +699,7 @@ def main(options, args):
 
 if __name__ == "__main__":
     import optparse
+
     import tool
 
     options = optparse.OptionParser()

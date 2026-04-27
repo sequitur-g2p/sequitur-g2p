@@ -1,4 +1,3 @@
-
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1691 $"
 __date__ = "$LastChangedDate: 2011-08-03 15:38:08 +0200 (Wed, 03 Aug 2011) $"
@@ -27,8 +26,8 @@ negligent actions or intended actions or fraudulent concealment.
 """
 
 from math import *
-from numpy import *
 
+from numpy import *
 
 gold = (1 + sqrt(5)) / 2
 cGold = (3 - sqrt(5)) / 2
@@ -95,9 +94,7 @@ maxIterations = 100
 zEpsilon = 1.0e-18
 
 
-def linearMinimization(
-    f, x=None, lower=None, upper=None, tolerance=1.0e-10, maxIterations=maxIterations
-):
+def linearMinimization(f, x=None, lower=None, upper=None, tolerance=1.0e-10, maxIterations=maxIterations):
     """
     Given a function f and staring point x, this function determines
     the minimum of x using Brent's method of parabolic interpolation.
@@ -194,9 +191,7 @@ def hasConverged(fCurrent, fOld, tolerance):
     return 2 * (fOld - fCurrent) <= tolerance * (fabs(fOld) + fabs(fCurrent) + zEpsilon)
 
 
-def directionSetMinimization(
-    f, initialPoint, directions=None, tolerance=1.0e-10, maxIterations=maxIterations
-):
+def directionSetMinimization(f, initialPoint, directions=None, tolerance=1.0e-10, maxIterations=maxIterations):
     """
     Powell's method of multi-dimension minimization.
     inspired from: W. H. Press et. al., "Numerical Recipes", section 10.5
@@ -211,9 +206,7 @@ def directionSetMinimization(
         largestDecrease = 0.0
         directionOfLargestDecrease = None
         for dir, dirVector in enumerate(directions):
-            xMin, fMin = linearMinimization(
-                lambda x: f(current + x * dirVector), 0, tolerance=tolerance
-            )
+            xMin, fMin = linearMinimization(lambda x: f(current + x * dirVector), 0, tolerance=tolerance)
             decrease = fCurrent - fMin
             if decrease > largestDecrease:
                 largestDecrease = decrease
@@ -231,9 +224,7 @@ def directionSetMinimization(
         fExtrapolated = f(extrapolated)
         if fExtrapolated < fCurrent:
             if (
-                2
-                * (fOld - 2 * fCurrent + fExtrapolated)
-                * (fOld - fCurrent - largestDecrease) ** 2
+                2 * (fOld - 2 * fCurrent + fExtrapolated) * (fOld - fCurrent - largestDecrease) ** 2
                 < (fOld - fExtrapolated) ** 2 * largestDecrease
             ):
                 directions[directionOfLargestDecrease] = directions[0]
@@ -265,7 +256,7 @@ def hasSignificantDecrease(series):
     if not fabs(sum(delta)) < fabs(mean) * 1e-14:
         print("Minimization.py:223:", sum(delta), mean)
 
-    sigma = sqrt(sum(delta ** 2) / (N * (N - 1)))
+    sigma = sqrt(sum(delta**2) / (N * (N - 1)))
     sigmaSlope = sigma / sqrt(xx)
 
     print("b=%f   sigma=%f   sigma_b=%f" % (slope, sigma, sigmaSlope))

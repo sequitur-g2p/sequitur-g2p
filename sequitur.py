@@ -1,4 +1,3 @@
-
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1691 $"
 __date__ = "$LastChangedDate: 2011-08-03 15:38:08 +0200 (Wed, 03 Aug 2011) $"
@@ -26,9 +25,16 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
-import itertools, math, sys
+import itertools
+import math
+import sys
+
 import numpy as num
-import sequitur_, SequenceModel, Minimization, misc
+
+import Minimization
+import misc
+import SequenceModel
+import sequitur_
 from symbols import SymbolInventory
 
 
@@ -66,15 +72,10 @@ class Sequitur:
         if not self.rightInventory:
             self.rightInventory = SymbolInventory()
         self.inventory = MultigramInventory()
-        self.term = self.inventory.index(
-            ((self.leftInventory.term,), (self.rightInventory.term,))
-        )
+        self.term = self.inventory.index(((self.leftInventory.term,), (self.rightInventory.term,)))
 
     def compileSample(self, sample):
-        return [
-            (self.leftInventory.parse(left), self.rightInventory.parse(right))
-            for left, right in sample
-        ]
+        return [(self.leftInventory.parse(left), self.rightInventory.parse(right)) for left, right in sample]
 
     def symbol(self, i):
         "multigramFromTokenIndex"
@@ -108,9 +109,7 @@ class Model(object):
 
     def strip(self):
         oldSequitur = self.sequitur
-        self.sequitur = Sequitur(
-            self.sequitur.leftInventory, self.sequitur.rightInventory
-        )
+        self.sequitur = Sequitur(self.sequitur.leftInventory, self.sequitur.rightInventory)
         data = []
         for history, predicted, score in self.sequenceModel.get():
             history = map(oldSequitur.inventory.symbol, history)
@@ -127,9 +126,7 @@ class Model(object):
 
     def transpose(self):
         oldInventory = self.sequitur.inventory
-        self.sequitur = Sequitur(
-            self.sequitur.rightInventory, self.sequitur.leftInventory
-        )
+        self.sequitur = Sequitur(self.sequitur.rightInventory, self.sequitur.leftInventory)
         for i in range(1, oldInventory.size() + 1):
             left, right = oldInventory.symbol(i)
             j = self.sequitur.inventory.index((right, left))
@@ -156,6 +153,7 @@ class MixtureModel(Model):
 
 class MixtureModelComponent(object):
     "for side-ways compatibility with branch micture-model"
+
     pass
 
 
@@ -216,9 +214,7 @@ class Sample(object):
                 )
                 continue
             if self.currentModel is not self.masterModel:
-                self.builder.setSequenceModel(
-                    self.sequitur.inventory, self.currentModel
-                )
+                self.builder.setSequenceModel(self.sequitur.inventory, self.currentModel)
                 self.builder.update(eg)
             yield eg
 
@@ -387,9 +383,7 @@ class DefaultDiscountAdjuster:
         else:
             initialGuess = initialGuess[0]
 
-        discount, ll = Minimization.linearMinimization(
-            criterion, initialGuess, tolerance=1e-4
-        )
+        discount, ll = Minimization.linearMinimization(criterion, initialGuess, tolerance=1e-4)
         discount = max(0.0, discount)
         discount = num.array([discount])
         return discount, -ll
@@ -399,11 +393,7 @@ class DefaultDiscountAdjuster:
             disc = tuple(num.maximum(0.0, discount))
             sm = self.modelFactory.sequenceModel(evidence, disc)
             ll = self.develSample.logLik(sm, self.shallUseMaximumApproximation)
-            crit = (
-                -ll
-                - sum(num.minimum(discount, 0))
-                + sum(num.maximum(discount - maximumDiscount, 0))
-            )
+            crit = -ll - sum(num.minimum(discount, 0)) + sum(num.maximum(discount - maximumDiscount, 0))
             print(discount, ll, crit)  # TESTING
             return crit
 
@@ -433,9 +423,7 @@ class DefaultDiscountAdjuster:
         directions *= 0.1
         print(directions)  # TESTING
 
-        discount, ll = Minimization.directionSetMinimization(
-            criterion, initialGuess, directions, tolerance=1e-4
-        )
+        discount, ll = Minimization.directionSetMinimization(criterion, initialGuess, directions, tolerance=1e-4)
 
         discount = num.maximum(0.0, discount)
         return discount, -ll
@@ -448,9 +436,7 @@ class DefaultDiscountAdjuster:
             if order == 0:
                 discount, logLik = self.adjustOrderZero(evidence, maximumDiscount)
             else:
-                discount, logLik = self.adjustHigherOrder(
-                    evidence, order, maximumDiscount
-                )
+                discount, logLik = self.adjustHigherOrder(evidence, order, maximumDiscount)
             self.discounts.append(discount)
             print("optimal discount: %s" % discount, file=context.log)
             print("max. rel. change: %s" % self.maxRelChange(), file=context.log)
@@ -463,9 +449,7 @@ class DefaultDiscountAdjuster:
         if len(context.logLikDevel) < 1:
             return True
         tentativeModel = self.modelFactory.sequenceModel(evidence, self.discounts[-1])
-        logLikDevel = context.develSample.logLik(
-            tentativeModel, self.shallUseMaximumApproximation
-        )
+        logLikDevel = context.develSample.logLik(tentativeModel, self.shallUseMaximumApproximation)
         return logLikDevel <= context.logLikDevel[-1]
 
     def maxRelChange(self):
@@ -474,12 +458,7 @@ class DefaultDiscountAdjuster:
         elif len(self.discounts[-1]) != len(self.discounts[-2]):
             maxRelChange = 1.0
         else:
-            maxRelChange = max(
-                abs(
-                    (self.discounts[-1] - self.discounts[-2])
-                    / (self.discounts[-2] + 1e-10)
-                )
-            )
+            maxRelChange = max(abs((self.discounts[-1] - self.discounts[-2]) / (self.discounts[-2] + 1e-10)))
         return maxRelChange
 
 
@@ -506,9 +485,7 @@ class ModelTemplate:
             False: EstimationGraphBuilder.suppressNewMultigrams,
         }[allow]
 
-    def setLengthConstraints(
-        self, minLeftLength, maxLeftLength, minRightLength, maxRightLength
-    ):
+    def setLengthConstraints(self, minLeftLength, maxLeftLength, minRightLength, maxRightLength):
         assert 0 <= minLeftLength and minLeftLength <= maxLeftLength
         assert 0 <= minRightLength and minRightLength <= maxRightLength
         self.sizeTemplates = [
@@ -526,7 +503,7 @@ class ModelTemplate:
         nRightSymbols = self.sequitur.rightInventory.size() - 1  # for __term__
         result = 0
         for left, right in self.sizeTemplates:
-            result += (nLeftSymbols ** left) * (nRightSymbols ** right)
+            result += (nLeftSymbols**left) * (nRightSymbols**right)
         result += 1  # for __term__
         return result
 
@@ -595,9 +572,7 @@ class ModelTemplate:
         return result
 
     def initializeWithOverlappingCounts(self, context):
-        counts = context.trainSample.overlappingOccurenceCounts(
-            context.model.sequenceModel
-        )
+        counts = context.trainSample.overlappingOccurenceCounts(context.model.sequenceModel)
 
         print("  count types: %s" % counts.size(), file=context.log)
         print(
@@ -631,8 +606,7 @@ class ModelTemplate:
         print("  evidence order: %s" % order, file=context.log)
         if context.order is not None and order != context.order:
             print(
-                "  warning: evidence order changed from %d to %d!"
-                % (context.order, order),
+                "  warning: evidence order changed from %d to %d!" % (context.order, order),
                 file=context.log,
             )
         context.order = order
@@ -650,9 +624,7 @@ class ModelTemplate:
         print("  model size: %s" % newModel.sequenceModel.size(), file=context.log)
 
         if context.develSample:
-            logLikDevel = context.develSample.logLik(
-                newModel.sequenceModel, self.shallUseMaximumApproximation
-            )
+            logLikDevel = context.develSample.logLik(newModel.sequenceModel, self.shallUseMaximumApproximation)
             print("LL devel: %s" % logLikDevel, file=context.log)
             context.logLikDevel.append(logLikDevel)
 
@@ -732,9 +704,7 @@ class ModelTemplate:
                 traceback.print_exc()
                 print("iteration failed.", file=context.log)
                 break
-            if (self.checkpointInterval) and (
-                misc.cputime() > lastCheckpoint + self.checkpointInterval
-            ):
+            if (self.checkpointInterval) and (misc.cputime() > lastCheckpoint + self.checkpointInterval):
                 self.checkpoint(context)
                 lastCheckpoint = misc.cputime()
             context.iteration += 1

@@ -1,4 +1,3 @@
-
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1668 $"
 __date__ = "$LastChangedDate: 2007-06-02 18:14:47 +0200 (Sat, 02 Jun 2007) $"
@@ -26,7 +25,9 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
-import copy, math
+import copy
+import math
+
 import sequitur_
 
 
@@ -196,13 +197,7 @@ class BackOffModel:
         print("n-grams", len(sample), file=f)
         print(
             "uni-gram total",
-            sum(
-                [
-                    probability
-                    for probability, predicted, history in sample
-                    if len(history) == 0
-                ]
-            ),
+            sum([probability for probability, predicted, history in sample if len(history) == 0]),
             file=f,
         )
 
@@ -228,9 +223,7 @@ class SequenceModelEstimator:
                 grouped[g] = []
             grouped[g].append((history, predicted, value))
         if grouped:
-            return [
-                EvidenceList(grouped.get(g)) for g in range(max(grouped.keys()) + 1)
-            ]
+            return [EvidenceList(grouped.get(g)) for g in range(max(grouped.keys()) + 1)]
         else:
             return []
 
@@ -256,9 +249,7 @@ class SequenceModelEstimator:
             evidence = evidence.grouped()
             for history in evidence:
                 denominator = totals[history]
-                backOffWeight = (
-                    1.0 - sum([v for w, v in evidence[history]]) / denominator
-                )
+                backOffWeight = 1.0 - sum([v for w, v in evidence[history]]) / denominator
                 backOffWeight = max(0.0, backOffWeight)
                 if history:
                     shorterHistory = history[1:]
@@ -322,13 +313,7 @@ class SequenceModel(sequitur_.SequenceModel):
         print("n-grams", len(sample), file=f)
         print(
             "uni-gram total",
-            sum(
-                [
-                    probability
-                    for probability, predicted, history in sample
-                    if len(history) == 0
-                ]
-            ),
+            sum([probability for probability, predicted, history in sample if len(history) == 0]),
             file=f,
         )
 

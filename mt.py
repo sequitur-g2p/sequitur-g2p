@@ -31,11 +31,13 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
+import sys
+
 from sets import Set
+
+import SequiturTool
 from misc import gopen
 from sequitur import Translator
-import sys
-import SequiturTool
 
 
 # ===========================================================================
@@ -78,11 +80,10 @@ def main(options, args):
 # ===========================================================================
 if __name__ == "__main__":
     import optparse
+
     import tool
 
-    optparser = optparse.OptionParser(
-        usage="%prog [OPTION]... FILE...\n" + __doc__, version="%prog " + __version__
-    )
+    optparser = optparse.OptionParser(usage="%prog [OPTION]... FILE...\n" + __doc__, version="%prog " + __version__)
     SequiturTool.addOptions(optparser)
     tool.addTrainOptions(optparser)
     optparser.add_option(

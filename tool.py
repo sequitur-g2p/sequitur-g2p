@@ -1,4 +1,3 @@
-
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1668 $"
 __date__ = "$LastChangedDate: 2007-06-02 18:14:47 +0200 (Sat, 02 Jun 2007) $"
@@ -44,19 +43,16 @@ def addOptions(optparser):
         action="store_true",
         help="Report resource usage execution time",
     )
-    optparser.add_option(
-        "-Y", "--psyco", action="store_true", help="Use Psyco to speed up execution"
-    )
-    optparser.add_option(
-        "--tempdir", help="store temporary files in PATH", metavar="PATH"
-    )
+    optparser.add_option("-Y", "--psyco", action="store_true", help="Use Psyco to speed up execution")
+    optparser.add_option("--tempdir", help="store temporary files in PATH", metavar="PATH")
 
 
 def run(main, options, args):
     import sys
 
     if options.tempdir:
-        import tempfile, os
+        import os
+        import tempfile
 
         if os.path.isdir(options.tempdir):
             tempfile.tempdir = options.tempdir
@@ -64,7 +60,8 @@ def run(main, options, args):
             raise ValueError("path does not exist", options.tempdir)
 
     if options.resource_usage:
-        import datetime, time
+        import datetime
+        import time
 
         startTime = datetime.datetime.now()
         startClock = time.clock()

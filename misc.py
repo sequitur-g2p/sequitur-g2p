@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 
-import sys
-import errno
-import os
-import io
 import codecs
+import errno
 import gc
 import gzip
-
+import io
+import os
+import sys
 
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1691 $"
@@ -38,8 +37,10 @@ negligent actions or intended actions or fraudulent concealment.
 
 # ===========================================================================
 
+
 def cmp(a, b):
     return (a > b) - (b > a)
+
 
 # ===========================================================================
 try:
@@ -72,10 +73,7 @@ def reportMemoryUsage():
         size, resident = meminfo()
     except NotImplementedError:
         return
-    print(
-        "memory usage:  virtual %1.1f MB   resident %1.1f MB"
-        % (size / megabyte, resident / megabyte)
-    )
+    print("memory usage:  virtual %1.1f MB   resident %1.1f MB" % (size / megabyte, resident / megabyte))
 
 
 def cputime():

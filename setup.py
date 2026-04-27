@@ -26,9 +26,9 @@ negligent actions or intended actions or fraudulent concealment.
 """
 
 import os
-import numpy
 
-from setuptools import setup, Extension
+import numpy
+from setuptools import Extension, setup
 from setuptools.command.build_py import build_py as _build_py
 
 VERSION = "1.0.1668.30"

@@ -14,7 +14,6 @@ Ported to Python by Maximilian Bisani
 (bisani@informatik.rwth-aachen.de) on 23 July 2003
 """
 
-
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1668 $"
 __date__ = "$LastChangedDate: 2007-06-02 18:14:47 +0200 (Sat, 02 Jun 2007) $"
@@ -128,9 +127,7 @@ def simpleGoodTuring(data):
             if (r + 1) in nr:
                 next_n = nr[r + 1]
                 x = (r + 1) * next_n / n
-                if abs(x - y) <= 1.96 * math.sqrt(
-                    (r + 1.0) * (r + 1.0) * next_n / (n * n) * (1.0 + next_n / n)
-                ):
+                if abs(x - y) <= 1.96 * math.sqrt((r + 1.0) * (r + 1.0) * next_n / (n * n) * (1.0 + next_n / n)):
                     indiffValsSeen = True
             else:
                 indiffValsSeen = True
