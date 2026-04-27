@@ -9,3 +9,7 @@ tmp-test-install/
 dist/
 tests/002/cmudict-0.7b
 /sequitur_g2p.egg-info/
+/uv.lock
+/_sequitur_.cpython-314-darwin.so
+/_sequitur_.cpython-39-darwin.so
+/tests/002/log
