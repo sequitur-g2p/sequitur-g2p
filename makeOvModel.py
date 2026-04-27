@@ -334,15 +334,16 @@ class OovFragmentGenerator:
 
 # ===========================================================================
 def main(options, args):
+    encoding = options.encoding
     # 1. load reference lexicon
     print("loading reference lexicon ...")
-    lexicon = loadBlissLexicon(options.lexicon)
+    lexicon = loadBlissLexicon(options.lexicon, encoding)
     knownWords = set([orth for orth, phon in lexicon])
 
     # 2. load model for fragmentizing unknown words
     if options.subliminal_lexicon:
         print("loading subliminal lexicon ...")
-        subliminalLexicon = loadBlissLexicon(options.subliminal_lexicon)
+        subliminalLexicon = loadBlissLexicon(options.subliminal_lexicon, encoding)
     else:
         subliminalLexicon = None
 
@@ -376,7 +377,7 @@ def main(options, args):
             changeSyntaticToPhonetic(xmlLexicon)
         else:
             addGraphonesToLexicon(xmlLexicon, graphones)
-        xmlLexicon.write(gOpenOut(options.write_lexicon), defaultEncoding)
+        xmlLexicon.write(gOpenOut(options.write_lexicon, encoding), encoding)
 
     # 4. determine set of LM tokens
     vocabulary = mGramCounts.ClosedVocablary()
@@ -387,7 +388,7 @@ def main(options, args):
         vocabulary.add(starmap(lmToken, graphones))
     vocabulary.sort()
     if options.write_tokens:
-        f = gOpenOut(options.write_tokens, defaultEncoding)
+        f = gOpenOut(options.write_tokens, encoding)
         if options.model_type == "phonemes":
             phonemes = set(p for orth, phon in lexicon for p in phon)
             phonemes.add("#1")
@@ -419,32 +420,32 @@ def main(options, args):
     # 5. create modified LM training corpus counts
     if options.write_events:
         print("creating sequence model events ...")
-        f = gOpenOut(options.write_events, defaultEncoding)
-        for event, count in events(gOpenIn(options.text, defaultEncoding)):
+        f = gOpenOut(options.write_events, encoding)
+        for event, count in events(gOpenIn(options.text, encoding)):
             print(repr(event), "\t", count, file=f)
 
     # 6. count LM events
     if options.write_counts:
         print("creating sequence model counts ...")
         counts = mGramCounts.SimpleMultifileStorage()
-        counts.addIter(events(gOpenIn(options.text, defaultEncoding)))
-        mGramCounts.TextStorage.write(gOpenOut(options.write_counts, defaultEncoding), counts)
+        counts.addIter(events(gOpenIn(options.text, encoding)))
+        mGramCounts.TextStorage.write(gOpenOut(options.write_counts, encoding), counts)
 
     # 7. dump list of OOV words and their corresponding fragmentation
     if options.write_fragments:
         print("dumping fragments ...")
-        f = gOpenOut(options.write_fragments, defaultEncoding)
+        f = gOpenOut(options.write_fragments, encoding)
         events = OovFragmentGenerator(knownWords, fragmentizer)
-        fragments = events(gOpenIn(options.text, defaultEncoding))
+        fragments = events(gOpenIn(options.text, encoding))
         for event in fragments.keys():
             print(event, "\t", " ".join(fragments[event]), file=f)
 
     # 8. dump modified LM training text
     if options.write_lm_text:
         print("dumping modified LM training text ...")
-        f = gOpenOut(options.write_lm_text, defaultEncoding)
+        f = gOpenOut(options.write_lm_text, encoding)
         events = OovFragmentGenerator(knownWords, fragmentizer)
-        for line in gOpenIn(options.text, defaultEncoding):
+        for line in gOpenIn(options.text, encoding):
             words = line.split()
             modWords = events.modifyLmText(words)
             print(" ".join(modWords), file=f)
@@ -517,12 +518,11 @@ def cli():
     optparser.add_option("--write-counts", help="write new LM counts to FILE", metavar="FILE")
     options, args = optparser.parse_args()
 
-    global defaultEncoding
-    defaultEncoding = options.encoding
-    import g2p
-
-    g2p.defaultEncoding = defaultEncoding
-    sys.stdout = codecs.getwriter(defaultEncoding)(sys.stdout)
+    enc = options.encoding
+    if hasattr(sys.stdout, "buffer"):
+        sys.stdout = codecs.getwriter(enc)(sys.stdout.buffer, errors="backslashreplace")
+    else:
+        sys.stdout = codecs.getwriter(enc)(sys.stdout, errors="backslashreplace")
 
     main(options, args)
 

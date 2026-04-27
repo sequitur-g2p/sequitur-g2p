@@ -46,7 +46,7 @@ from sequitur import Translator
 # ===========================================================================
 def loadPlainSample(fname, encoding=None):
     sample = []
-    for line in gOpenIn(fname, encoding or defaultEncoding):
+    for line in gOpenIn(fname, encoding):
         fields = line.split()
         if not fields:
             continue
@@ -70,10 +70,10 @@ def pronunciationsFromXmlLexicon(xml):
     return pronunciations
 
 
-def loadBlissLexicon(fname):
+def loadBlissLexicon(fname, encoding=None):
     from xml.etree.ElementTree import ElementTree
 
-    xml = ElementTree(file=gOpenIn(fname))
+    xml = ElementTree(file=gOpenIn(fname, encoding))
     pronunciations = pronunciationsFromXmlLexicon(xml)
     result = [
         (orth, phon)
@@ -85,23 +85,25 @@ def loadBlissLexicon(fname):
     return result
 
 
-def loadG2PSample(fname):
+def loadG2PSample(fname, encoding=None):
     if fname == "-":
-        sample = loadPlainSample(fname)
+        sample = loadPlainSample(fname, encoding)
     else:
-        firstLine = gOpenIn(fname, defaultEncoding).readline()
+        firstLine = gOpenIn(fname, encoding).readline()
         if firstLine.startswith("<?xml"):
-            sample = [(tuple(orth), tuple(phon)) for orth, phon in loadBlissLexicon(fname)]
+            sample = [
+                (tuple(orth), tuple(phon)) for orth, phon in loadBlissLexicon(fname, encoding)
+            ]
         else:
-            sample = loadPlainSample(fname)
+            sample = loadPlainSample(fname, encoding)
     return sample
 
 
-def loadP2PSample(compfname):
+def loadP2PSample(compfname, encoding=None):
     fnames = compfname.split(":")
     assert len(fnames) == 2
-    left = dict(loadG2PSample(fnames[0]))
-    right = dict(loadG2PSample(fnames[1]))
+    left = dict(loadG2PSample(fnames[0], encoding))
+    right = dict(loadG2PSample(fnames[1], encoding))
     sample = []
     for w in set(left.keys()) & set(right.keys()):
         sample.append((left[w], right[w]))
@@ -135,7 +137,7 @@ def readApplyP2G(fname, encoding=None):
             word = fields[0]
             left = tuple(fields[1].split())
         else:
-            print("unknown format in file:  %s" % (line), file=stderr)
+            print("unknown format in file:  %s" % (line), file=sys.stderr)
 
         yield word, left
 
@@ -158,11 +160,11 @@ class MemoryTranslator:
 
 
 # ===========================================================================
-def mainTest(translator, testSample, options, output_file):
+def mainTest(translator, testSample, options, output_file, encoding=None):
     if options.shouldTranspose:
         testSample = SequiturTool.transposeSample(testSample)
     if options.testResult:
-        resultFile = gOpenOut(options.testResult, defaultEncoding)
+        resultFile = gOpenOut(options.testResult, encoding)
     else:
         resultFile = None
     from Evaluation import Evaluator
@@ -182,13 +184,13 @@ def mainTest(translator, testSample, options, output_file):
     print(result)
 
 
-def mainApply(translator, options, output_file):
+def mainApply(translator, options, output_file, encoding=None):
     if options.phoneme_to_phoneme:
-        words = readApplyP2P(options.applySample, options.encoding)
+        words = readApplyP2P(options.applySample, encoding)
     elif options.shouldTranspose:
-        words = readApplyP2G(options.applySample, options.encoding)
+        words = readApplyP2G(options.applySample, encoding)
     else:
-        words = readApply(options.applySample, options.encoding)
+        words = readApply(options.applySample, encoding)
 
     if options.variants_mass or options.variants_number:
         wantVariants = True
@@ -221,7 +223,7 @@ def mainApply(translator, options, output_file):
         except translator.TranslationFailure:
             exc = sys.exc_info()[1]
             try:
-                print('failed to convert "%s": %s' % (word, exc), file=stderr)
+                print('failed to convert "%s": %s' % (word, exc), file=sys.stderr)
             except:
                 pass
 
@@ -239,7 +241,7 @@ def mainApplyWord(translator, options, output_file):
     except translator.TranslationFailure:
         exc = sys.exc_info()[1]
         try:
-            print('failed to convert "%s": %s' % (word, exc), file=stderr)
+            print('failed to convert "%s": %s' % (word, exc), file=sys.stderr)
         except:
             pass
 
@@ -247,10 +249,12 @@ def mainApplyWord(translator, options, output_file):
 def main(options, args):
     import locale
 
+    encoding = options.encoding
+
     if options.phoneme_to_phoneme:
-        loadSample = loadP2PSample
+        def loadSample(fname): return loadP2PSample(fname, encoding)
     else:
-        loadSample = loadG2PSample
+        def loadSample(fname): return loadG2PSample(fname, encoding)
 
     enc = locale.getpreferredencoding()
     if hasattr(sys.stdout, "buffer"):
@@ -288,11 +292,13 @@ def main(options, args):
         del model
 
     if options.testSample:
-        mainTest(translator, loadSample(options.testSample), options, log_stdout)
+        mainTest(
+            translator, loadSample(options.testSample), options, log_stdout, encoding
+        )
         translator.reportStats(log_stdout)
 
     if options.applySample:
-        mainApply(translator, options, gOpenOut("-", options.encoding or defaultEncoding))
+        mainApply(translator, options, gOpenOut("-", encoding), encoding)
         translator.reportStats(log_stderr)
 
     if options.applyWord:
@@ -379,10 +385,6 @@ def cli():
     )
 
     options, args = optparser.parse_args()
-
-    defaultEncoding = options.encoding
-    stdout = sys.stdout
-    stderr = sys.stderr
 
     tool.run(main, options, args)
 
