@@ -64,34 +64,44 @@ negligent actions or intended actions or fraudulent concealment.
 Installing
 ----------
 
-To build and use this software you need to have the following part installed:
+The recommended way to install and manage this software is using [uv](https://github.com/astral-sh/uv).
+
+To install the project in a virtual environment and set up all dependencies:
+```bash
+uv sync
+```
+
+To run the tools:
+```bash
+uv run g2p.py --help
+```
+
+### Traditional Installation
+
+To build and use this software you need to have the following parts installed:
 - Python (http://www.python.org)
-  tested with 2.5, 2.7 and 3.6
+    tested with 3.9+
 - SWIG (http://www.swig.org)
-  tested with 1.3.31
+  tested with 1.3.31, 3.0, 4.0+
 - NumPy (http://numpy.scipy.org)
-  tested with 1.0.4
+  tested with 2.0+
 - a C++ compiler that's recognized by Python's distutils.
-  tested with GCC 4.1, 4.2 and 4.3
+  tested with GCC, Clang, MSVC
 
 To install change to the source directory and type:
     ```python setup.py install --prefix /usr/local```
-You may substitute /usr/local with some other directory.  If you do so
-make sure that `some-other-directory/lib/python2.5/site-packages/` is in
-your PYTHONPATH, e.g. by typing
-    ```export PYTHONPATH=some-other-directory/lib/python2.7/site-packages```
+You may substitute /usr/local with some other directory.
 
-You can also install via `pip` by pointing it at this repository. You still
+You can also install via `pip` or `uv pip` by pointing it at this repository. You still
 need SWIG and a C++ compiler.
-```
-pip install numpy
-pip install git+https://github.com/sequitur-g2p/sequitur-g2p@master
+```bash
+uv pip install git+https://github.com/sequitur-g2p/sequitur-g2p@master
 ```
 
 Note, when installing on MacOS, you might run into issues due to the default
 libc being clang's one. If that is the case, try installing it with:
 ```
-CPPFLAGS="-stdlib=libstdc++" pip install git+https://github.com/sequitur-g2p/sequitur-g2p@master
+CPPFLAGS="-stdlib=libstdc++" uv pip install git+https://github.com/sequitur-g2p/sequitur-g2p@master
 ```
 
 
@@ -153,8 +163,6 @@ Here is step-by-step guide to get you started:
 
 
 Random comments:
-- You cannot open models created in a `python3` environment inside a
-  python2 environment. The opposite works.
 - Whenever a file name is required, you can specify `"-"` to mean
   standard in, or standard out.
 - If a file name ends in `".gz"`, it is assumed that the file is (or
