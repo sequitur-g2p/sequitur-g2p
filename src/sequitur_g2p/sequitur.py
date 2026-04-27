@@ -27,6 +27,7 @@ negligent actions or intended actions or fraudulent concealment.
 
 import itertools
 import math
+import pickle
 import sys
 
 import numpy as num
@@ -713,19 +714,7 @@ class ModelTemplate:
             context.log.flush()
 
     def resume(cls, filename):
-        from six.moves import cPickle as pickle
-
-        if sys.version_info[:2] >= (3, 0):
-            self, context = pickle.load(open(filename), encoding="latin1")
-        else:
-            try:
-                self, context = pickle.load(open(filename))
-            except ValueError:
-                print(
-                    "This error most likely occurred because the loaded model was created in python3.\n",
-                    file=sys.stderr,
-                )
-                raise
+        self, context = pickle.load(open(filename, "rb"), encoding="latin1")
         self.run(context)
         return context.bestModel
 
@@ -733,8 +722,6 @@ class ModelTemplate:
 
     def checkpoint(self, context):
         print("checkpointing", file=context.log)
-        import cPickle as pickle
-
         fname = self.checkpointFile % context.iteration
         f = open(fname, "wb")
         pickle.dump((self, context), f, pickle.HIGHEST_PROTOCOL)

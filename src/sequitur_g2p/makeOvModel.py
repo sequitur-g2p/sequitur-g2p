@@ -349,13 +349,13 @@ def main(options, args):
 
     if options.subliminal_g2p:
         print("loading subliminal g2p model ...")
-        subliminalG2p = pickle.load(open(options.subliminal_g2p))
+        subliminalG2p = pickle.load(open(options.subliminal_g2p, "rb"))
     else:
         subliminalG2p = None
 
     if options.g2pModel:
         print("loading g2p model ...")
-        model = pickle.load(open(options.g2pModel))
+        model = pickle.load(open(options.g2pModel, "rb"))
         oldSize, newSize = model.strip()
         print("stripped number of multigrams from %d to %d" % (oldSize, newSize))
 
