@@ -59,6 +59,9 @@ dev = [
 packages = ["sequitur_g2p"]
 package-dir = {"" = "src"}
 
+[tool.setuptools.package-data]
+"*" = ["*.cc", "*.hh", "*.i", "_sequitur_*.so"]
+
 [build-system]
 requires = ["setuptools>=61", "wheel", "numpy>=1.14.2", "swig>=4.2.1"]
 build-backend = "setuptools.build_meta"
