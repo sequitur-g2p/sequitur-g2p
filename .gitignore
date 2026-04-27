@@ -15,3 +15,5 @@ tests/002/cmudict-0.7b
 
 /.python-version
 /.coverage
+/src/sequitur_g2p.egg-info/
+/src/sequitur_g2p/_sequitur_.cpython-39-darwin.so
