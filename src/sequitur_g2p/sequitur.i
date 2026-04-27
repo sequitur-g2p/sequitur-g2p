@@ -86,8 +86,13 @@ namespace AssertionsPrivate {
     $1 = (PyArrayObject*) PyArray_ContiguousFromObject($input, NPY_DOUBLE, 1, 1);
     if ($1 == NULL) SWIG_fail;
 }
+%typemap(arginit) DoubleVector {
+    $1 = NULL;
+}
 %typemap(freearg) DoubleVector {
-    Py_DECREF($1);
+    if ($1) {
+        Py_DECREF($1);
+    }
 }
 #endif  // SWIGPYTHON
 
