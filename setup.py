@@ -32,9 +32,7 @@ from setuptools import setup, Extension
 from setuptools.command.build_py import build_py as _build_py
 
 VERSION = "1.0.1668.30"
-
-with open("requirements.txt") as fp:
-    required = fp.read().splitlines()
+required = ["numpy>=2.0.0"]
 
 
 with open("README.md", "r") as fh:
@@ -152,6 +150,8 @@ setup(
         "Programming Language :: Python :: 3.10",
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",
+        "Programming Language :: Python :: 3.13",
+        "Programming Language :: Python :: 3.14",
     ],
     license="GPL-2.0-only",
     python_requires=">=3.9.0",

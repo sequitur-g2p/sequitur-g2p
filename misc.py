@@ -1,6 +1,4 @@
-#!/usr/bin/env python
-from __future__ import division
-from __future__ import print_function
+#!/usr/bin/env python3
 
 import sys
 import errno
@@ -40,39 +38,8 @@ negligent actions or intended actions or fraudulent concealment.
 
 # ===========================================================================
 
-if sys.version_info[:2] < (2, 4):
-
-    def sorted(l):
-        lx = list(l)
-        lx.sort()
-        return lx
-
-    def reversed(l):
-        lx = list(l)
-        lx.reverse()
-        return lx
-
-    from sets import Set
-
-    set = Set
-
-else:
-    sorted = sorted
-    reversed = reversed
-    set = set
-
-if sys.version_info[:2] >= (3, 0):
-    unicode = None
-    object_or_InstanceType = object
-
-    def cmp(a, b):
-        return (a > b) - (b > a)
-
-
-else:
-    import types
-
-    object_or_InstanceType = types.InstanceType
+def cmp(a, b):
+    return (a > b) - (b > a)
 
 # ===========================================================================
 try:
@@ -126,7 +93,7 @@ class MemoryProfiler:
             self.path = path
             self.usage = self.measureMemory(self.object)
             self.type = type(self.object)
-            if self.type is object_or_InstanceType:
+            if self.type is object:
                 self.type = self.object.__class__
 
         def measureMemory(self, object):
@@ -147,7 +114,6 @@ class MemoryProfiler:
         pythonObjectHead = 4 + 8
         valuators = {
             str: lambda s: len(s),
-            unicode: lambda u: 2 * len(u),
             list: lambda l: 4 + 8 + 8 * len(l),
             tuple: lambda t: 4 + 8 * len(t),
             dict: lambda d: 16 * len(d),
@@ -183,11 +149,11 @@ class MemoryProfiler:
             yield self.Record(item, "%s[%d]" % (current.path, index))
 
     def inspectDict(self, current):
-        for key, value in current.object.iteritems():
+        for key, value in current.object.items():
             yield self.Record(value, "%s[%s]" % (current.path, repr(key)))
 
     def inspectInstance(self, current):
-        for key, value in current.object.__dict__.iteritems():
+        for key, value in current.object.__dict__.items():
             if type(key) is not str:
                 continue
             yield self.Record(value, "%s.%s" % (current.path, key))
@@ -202,7 +168,7 @@ class MemoryProfiler:
         list: inspectList,
         tuple: inspectList,
         dict: inspectDict,
-        object_or_InstanceType: inspectInstance,  # old-style class
+        object: inspectInstance,  # old-style class
     }
 
     def report(self, out):
@@ -220,7 +186,7 @@ class MemoryProfiler:
 
     def reportByType(self, out):
         recordsByType = {}
-        for record in self.records.itervalues():
+        for record in self.records.values():
             if record.type not in recordsByType:
                 recordsByType[record.type] = []
             recordsByType[record.type].append(record)
@@ -251,10 +217,7 @@ def reportMemoryProfile(root):
 
 def gOpenOut(fname, encoding=None):
     if fname == "-":
-        if hasattr(sys.stdout, "buffer"):
-            out = sys.stdout.buffer
-        else:
-            out = sys.stdout
+        out = sys.stdout.buffer
     elif os.path.splitext(fname)[1] == ".gz":
         out = os.popen("gzip -fc >%s" % fname, "w")
     #       out = gzip.open(fname, 'w')
@@ -270,10 +233,7 @@ def gOpenOut(fname, encoding=None):
 
 def gOpenIn(fname, encoding=None):
     if fname == "-":
-        if hasattr(sys.stdin, "buffer"):
-            inp = sys.stdin.buffer
-        else:
-            inp = sys.stdin
+        inp = sys.stdin.buffer
     elif os.path.splitext(fname)[1] == ".gz":
         if not os.path.isfile(fname):
             raise IOError(errno.ENOENT, "No such file: '%s'" % fname)

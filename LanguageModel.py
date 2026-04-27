@@ -36,8 +36,7 @@ import SparseVector
 import math
 import sys
 
-# from __future__ import division
-from misc import restartable, reversed, sorted, set
+from misc import restartable
 from groupedCounts import (
     Counts,
     contract,
@@ -263,7 +262,7 @@ class LanguageModelBuilder(object):
 
     def groupedCounts(self, allCounts, order):
         it = self.rawCountsForOrder(allCounts, order)
-        history, oldest, values = it.next()
+        history, oldest, values = next(it)
         group = []
         accu = CountsAccumulator()
         accu.set(values)
@@ -782,7 +781,7 @@ class SentenceStartRemover(object):
                 assert history == ()
 
 
-#        (history, predicted), value = it.next()
+#        (history, predicted), value = next(it)
 #        assert (history, predicted) == ((), self.sentenceStart)
 #        for (history, predicted), value in it:
 #            history = MGram(history)

@@ -10,7 +10,6 @@ example usage:
 
 """
 
-from __future__ import division
 
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1668 $"
@@ -42,15 +41,11 @@ negligent actions or intended actions or fraudulent concealment.
 import itertools
 import misc
 import sys
-from misc import sorted
 import marshal
 import os
 import tempfile
 from heapq import heappush, heappop, heapreplace
 from misc import gOpenIn, gOpenOut
-
-if sys.version_info[:2] >= (3, 0):
-    xrange = range
 
 # ===========================================================================
 from IterMap import (
@@ -117,7 +112,7 @@ class DictStorage(Storage):
             items.sort()
             return iter(items)
         else:
-            return self.items.iteritems()
+            return self.items.items()
 
     def __getitem__(self, key):
         return self.items.get(key)
@@ -461,7 +456,7 @@ def mGramsFromIter(sequence, order):
 def mGramsFromSequence(sequence, order):
     if order is None:
         order = len(sequence)
-    for i in xrange(len(sequence)):
+    for i in range(len(sequence)):
         history = list(sequence[max(0, i - order) : i])
         history.reverse()
         history = tuple(history)
@@ -537,19 +532,19 @@ class MGramReduceToOrderFilter(object):
 
     def __iter__(self):
         it = iter(self.rawIter())
-        (history, predicted), value = it.next()
+        (history, predicted), value = next(it)
         values = {predicted: value}
         for (h, p), v in it:
             if h == history:
                 values[p] = values.get(p, 0) + v
             elif h > history:
-                for predicted, value in sorted(values.iteritems()):
+                for predicted, value in sorted(values.items()):
                     yield (history, predicted), value
                 history = h
                 values = {p: v}
             else:
                 raise ValueError("sequence not ordered", history, h)
-        for predicted, value in sorted(values.iteritems()):
+        for predicted, value in sorted(values.items()):
             yield (history, predicted), value
 
 
@@ -588,7 +583,7 @@ class Vocabulary(object):
         return iter(self.list)
 
     def indices(self):
-        return xrange(len(self.list))
+        return range(len(self.list))
 
 
 class OpenVocabulary(Vocabulary):

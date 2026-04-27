@@ -1,6 +1,5 @@
 #!/usr/bin/env python
 
-from __future__ import print_function
 """
 Grapheme-to-Phoneme Conversion
 
@@ -39,7 +38,7 @@ import math
 import sys
 import SequiturTool
 from sequitur import Translator
-from misc import gOpenIn, gOpenOut, set
+from misc import gOpenIn, gOpenOut
 import codecs
 
 
@@ -309,7 +308,7 @@ def main(options, args):
 
 
 # ===========================================================================
-if __name__ == "__main__":
+def cli():
     import optparse
     import tool
 
@@ -390,17 +389,12 @@ if __name__ == "__main__":
 
     options, args = optparser.parse_args()
 
-    global stdout, stderr, defaultEncoding
-    if sys.version_info[:2] <= (2, 5):
-
-        global defaultEncoding
-        defaultEncoding = options.encoding
-        encoder, decoder, streamReader, streamWriter = codecs.lookup(options.encoding)
-        stdout = streamWriter(sys.stdout)
-        stderr = streamWriter(sys.stderr)
-    else:
-        defaultEncoding = options.encoding
-        stdout = sys.stdout
-        stderr = sys.stderr
+    defaultEncoding = options.encoding
+    stdout = sys.stdout
+    stderr = sys.stderr
 
     tool.run(main, options, args)
+
+
+if __name__ == "__main__":
+    cli()

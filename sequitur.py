@@ -1,5 +1,3 @@
-from __future__ import division
-from __future__ import print_function
 
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1691 $"
@@ -32,7 +30,6 @@ import itertools, math, sys
 import numpy as num
 import sequitur_, SequenceModel, Minimization, misc
 from symbols import SymbolInventory
-from misc import reversed, sorted, set
 
 
 class MultigramInventory(sequitur_.MultigramInventory):

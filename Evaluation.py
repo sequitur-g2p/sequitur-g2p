@@ -1,4 +1,3 @@
-from __future__ import division, print_function
 
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1668 $"
@@ -27,14 +26,7 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
-from sequitur_ import align
-
-try:
-    unicode
-except NameError:
-    # In Python 3:
-    unicode = str
-
+import sequitur_
 
 class Result:
     def __init__(self, name=None, tableFile=None, print_header=False):
@@ -72,10 +64,10 @@ class Result:
             ("err", nStringErrors),
         ]
         if header:
-            row = [unicode(column) for column, var in tableFormat]
+            row = [str(column) for column, var in tableFormat]
         else:
-            row = [unicode(var) for column, var in tableFormat]
-        return u"\t".join(row)
+            row = [str(var) for column, var in tableFormat]
+        return "\t".join(row)
 
     def accu(self, source, reference, candidate, alignment, errors, weight=1):
         self.nStringsTranslated += weight
@@ -224,7 +216,7 @@ class Evaluator(object):
 
             eval = []
             for reference in references:
-                alignment, errors = align(reference, candidate)
+                alignment, errors = sequitur_.align(reference, candidate)
                 eval.append((errors, reference, alignment))
             eval.sort()
             errors, reference, alignment = eval[0]

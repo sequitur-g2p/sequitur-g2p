@@ -56,13 +56,14 @@ negligent actions or intended actions or fraudulent concealment.
 
 import sys
 import codecs
-import cPickle as pickle
-from elementtree.ElementTree import ElementTree, SubElement
-from itertools import ifilter, starmap
+import pickle
+from xml.etree.ElementTree import ElementTree, SubElement
+from itertools import starmap
+ifilter = filter
 import mGramCounts
 from sequitur import Segmenter, Translator
 from g2p import loadBlissLexicon
-from misc import gOpenIn, gOpenOut, set, reversed
+from misc import gOpenIn, gOpenOut
 
 # ===========================================================================
 nonLmTokens = set(
@@ -457,7 +458,7 @@ def main(options, args):
 
 
 # ===========================================================================
-if __name__ == "__main__":
+def cli():
     import optparse
 
     optparser = optparse.OptionParser(
@@ -546,3 +547,7 @@ if __name__ == "__main__":
     sys.stdout = codecs.getwriter(defaultEncoding)(sys.stdout)
 
     main(options, args)
+
+
+if __name__ == "__main__":
+    cli()

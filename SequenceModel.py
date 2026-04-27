@@ -1,5 +1,3 @@
-from __future__ import division
-from __future__ import print_function
 
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1668 $"
@@ -29,7 +27,6 @@ negligent actions or intended actions or fraudulent concealment.
 """
 
 import copy, math
-from misc import set
 import sequitur_
 
 
@@ -140,7 +137,7 @@ class BackOffModel:
         self.prob[key] = value
 
     def __iter__(self):
-        return self.prob.iteritems()
+        return self.prob.items()
 
     def perplexity(self, evidence):
         total = 0.0
@@ -155,7 +152,7 @@ class BackOffModel:
             self.inventory = inventory
             data = []
             if inventory is None:
-                for (history, predicted), probability in self.prob.iteritems():
+                for (history, predicted), probability in self.prob.items():
                     try:
                         data.append((history, predicted, -math.log(probability)))
                     except (ValueError, OverflowError):
@@ -167,7 +164,7 @@ class BackOffModel:
                                 probability,
                             )
             else:
-                for (history, predicted), probability in self.prob.iteritems():
+                for (history, predicted), probability in self.prob.items():
                     history = tuple(map(inventory.index, history))
                     if predicted is not None:
                         predicted = inventory.index(predicted)
@@ -182,7 +179,7 @@ class BackOffModel:
     def showMostProbable(self, f, inventory, limit=None):
         sample = [
             (probability, inventory(predicted), map(inventory, history))
-            for (history, predicted), probability in self.prob.iteritems()
+            for (history, predicted), probability in self.prob.items()
             if predicted is not None
         ]
         sample.sort()
@@ -211,7 +208,7 @@ class BackOffModel:
 
     def rampUp(self):
         newHistories = set()
-        for (history, predicted), probability in self.prob.iteritems():
+        for (history, predicted), probability in self.prob.items():
             if predicted is None:
                 continue
             newHistory = history + (predicted,)

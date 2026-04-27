@@ -1,4 +1,3 @@
-from __future__ import division, print_function
 
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1691 $"
@@ -29,7 +28,7 @@ negligent actions or intended actions or fraudulent concealment.
 
 from collections import defaultdict
 import os.path
-from six.moves import cPickle as pickle
+import pickle
 import operator
 import numpy as num
 from sequitur import (
@@ -200,20 +199,7 @@ class Tool:
             model = ModelTemplate.resume(self.options.resume_from_checkpoint)
             self.sequitur = model.sequitur
         elif self.options.modelFile:
-            if sys.version_info[:2] >= (3, 0):
-                model = pickle.load(
-                    open(self.options.modelFile, "rb"), encoding="latin1"
-                )
-            else:
-                try:
-                    model = pickle.load(open(self.options.modelFile, "rb"))
-                except ValueError:
-                    print(
-                        "This error most likely occurred because the loaded model was created in python3.\n",
-                        file=sys.stderr,
-                    )
-                    raise
-
+            model = pickle.load(open(self.options.modelFile, "rb"), encoding="latin1")
             self.sequitur = model.sequitur
         else:
             self.sequitur = Sequitur()

@@ -14,7 +14,6 @@ Ported to Python by Maximilian Bisani
 (bisani@informatik.rwth-aachen.de) on 23 July 2003
 """
 
-from __future__ import division
 
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1668 $"
@@ -50,10 +49,6 @@ import math
 import operator
 import sys
 from functools import reduce
-
-
-def sum(sequence):
-    return reduce(operator.add, sequence)
 
 
 def findBestFit(data):
