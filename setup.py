@@ -31,13 +31,6 @@ import numpy
 from setuptools import Extension, setup
 from setuptools.command.build_py import build_py as _build_py
 
-VERSION = "1.0.1668.30"
-required = ["numpy>=2.0.0"]
-
-
-with open("README.md", "r") as fh:
-    long_description = fh.read()
-
 
 class build_py(_build_py):
     """Build SWIG extension before Python modules."""
@@ -84,74 +77,16 @@ sequiturExtension = Extension(
     ],
 )
 
-sequiturModules = [
-    "Evaluation",
-    "Minimization",
-    "SequenceModel",
-    "SequiturTool",
-    "g2p",
-    "misc",
-    "sequitur",
-    "sequitur_",
-    "symbols",
-    "tool",
-]
-
-sequiturScripts = ["g2p.py"]
-
 
 # os.system("cython -3  SparseVector.pyx")
 # sparseExtension = Extension("SparseVector", language="c", sources=["SparseVector.c"])
 # os.system('pyrexc IntTuple.pyx')
 # intTupleExtension = Extension('IntTuple', ['IntTuple.c'])
 
-lmModules = [
-    "IterMap",
-    "mGramCounts",
-    "groupedCounts",
-    "SimpleGoodTuring",
-    "LanguageModel",
-    "makeOvModel",
-]
-lmScripts = ["makeOvModel.py"]
-
 
 setup(
-    name="sequitur-g2p",
-    version=VERSION,
-    description="sequence and joint-sequence modelling tool for g2p",
-    keywords="g2p grapheme-to-phoneme sequitur grapheme phoneme",
-    long_description=long_description,
-    long_description_content_type="text/markdown",
-    author="Maximilian Bisani",
-    author_email="unknown@example.com",
-    maintainer="Jan 'Yenda' Trmal",
-    maintainer_email="jtrmal@gmail.com",
-    url="https://github.com/sequitur-g2p/sequitur-g2p",
-    project_urls={
-        "Original site": "https://www-i6.informatik.rwth-aachen.de/web/Software/g2p.html",
-        "Bug Tracker": "https://github.com/sequitur-g2p/sequitur-g2p/issues",
-    },
     cmdclass={"build_py": build_py},
-    install_requires=required,
     packages=["sequitur_g2p"],
     package_dir={"": "src"},
     ext_modules=[sequiturExtension],
-    classifiers=[
-        "Development Status :: 6 - Mature",
-        "Environment :: Console",
-        "Intended Audience :: Science/Research",
-        "Operating System :: OS Independent",
-        "Topic :: Scientific/Engineering",
-        "Programming Language :: Python",
-        "Programming Language :: Python :: 3",
-        "Programming Language :: Python :: 3.9",
-        "Programming Language :: Python :: 3.10",
-        "Programming Language :: Python :: 3.11",
-        "Programming Language :: Python :: 3.12",
-        "Programming Language :: Python :: 3.13",
-        "Programming Language :: Python :: 3.14",
-    ],
-    license="GPL-2.0-only",
-    python_requires=">=3.9.0",
 )

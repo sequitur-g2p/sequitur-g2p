@@ -10,7 +10,7 @@ maintainers = [
     { name = "Jan 'Yenda' Trmal", email = "jtrmal@gmail.com" }
 ]
 requires-python = ">=3.9.0"
-license = { text = "GPL-2.0-only" }
+license = "GPL-2.0-only"
 keywords = ["g2p", "grapheme-to-phoneme", "sequitur", "grapheme", "phoneme"]
 classifiers = [
     "Development Status :: 6 - Mature",
