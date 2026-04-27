@@ -51,6 +51,8 @@ dev = [
     "auditwheel",
     "cryptography",
     "ruff",
+    "pytest>=8.4.2",
+    "pytest-cov>=7.1.0",
 ]
 
 [tool.setuptools]
@@ -83,14 +85,20 @@ line-length = 120
 [tool.ruff.lint]
 select = ["E", "F", "I"]
 
-[tool.ruff.format]
-quote-style = "double"
-indent-style = "space"
-skip-magic-trailing-comma = false
-line-ending = "auto"
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["."]
+omit = ["tests/test_*.py", "setup.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "def __repr__",
+    "raise NotImplementedError",
+]
 
 [tool.cibuildwheel]
 # CPython only; the free-threaded variants (cp314t etc.) do not match

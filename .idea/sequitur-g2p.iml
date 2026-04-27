@@ -6,7 +6,7 @@
       <excludeFolder url="file://$MODULE_DIR$/sequitur_g2p.egg-info" />
       <excludeFolder url="file://$MODULE_DIR$/test_install/.venv" />
     </content>
-    <orderEntry type="inheritedJdk" />
+    <orderEntry type="jdk" jdkName="uv (sequitur-g2p)" jdkType="Python SDK" />
     <orderEntry type="sourceFolder" forTests="false" />
   </component>
   <component name="PyDocumentationSettings">
