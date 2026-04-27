@@ -37,8 +37,8 @@ dependencies = [
 "Bug Tracker" = "https://github.com/sequitur-g2p/sequitur-g2p/issues"
 
 [project.scripts]
-g2p = "g2p:cli"
-makeOvModel = "makeOvModel:cli"
+g2p = "sequitur_g2p.g2p:cli"
+makeOvModel = "sequitur_g2p.makeOvModel:cli"
 
 [dependency-groups]
 dev = [
@@ -56,24 +56,8 @@ dev = [
 ]
 
 [tool.setuptools]
-py-modules = [
-    "Evaluation",
-    "Minimization",
-    "SequenceModel",
-    "SequiturTool",
-    "g2p",
-    "misc",
-    "sequitur",
-    "sequitur_",
-    "symbols",
-    "tool",
-    "IterMap",
-    "mGramCounts",
-    "groupedCounts",
-    "SimpleGoodTuring",
-    "LanguageModel",
-    "makeOvModel",
-]
+packages = ["sequitur_g2p"]
+package-dir = {"" = "src"}
 
 [build-system]
 requires = ["setuptools>=61", "wheel", "numpy>=1.14.2", "swig>=4.2.1"]
@@ -89,7 +73,7 @@ select = ["E", "F", "I"]
 testpaths = ["tests"]
 
 [tool.coverage.run]
-source = ["."]
+source = ["src"]
 omit = ["tests/test_*.py", "setup.py"]
 
 [tool.coverage.report]

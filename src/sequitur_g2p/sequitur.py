@@ -31,11 +31,11 @@ import sys
 
 import numpy as num
 
-import Minimization
-import misc
-import SequenceModel
-import sequitur_
-from symbols import SymbolInventory
+from . import Minimization
+from . import misc
+from . import SequenceModel
+from . import sequitur_
+from .symbols import SymbolInventory
 
 
 class MultigramInventory(sequitur_.MultigramInventory):

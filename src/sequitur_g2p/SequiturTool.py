@@ -33,8 +33,8 @@ from collections import defaultdict
 
 import numpy as num
 
-from Evaluation import Evaluator
-from sequitur import (
+from .Evaluation import Evaluator
+from .sequitur import (
     DefaultDiscountAdjuster,
     EagerDiscountAdjuster,
     FixedDiscounts,
@@ -43,7 +43,7 @@ from sequitur import (
     StaticDiscounts,
     Translator,
 )
-from tool import UsageError
+from .tool import UsageError
 
 
 class OnlineTester(object):

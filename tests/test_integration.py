@@ -4,9 +4,16 @@ import pytest
 import sys
 
 def run_g2p(args):
-    # Use the current python executable to run g2p.py
-    cmd = [sys.executable, "g2p.py"] + args
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    # Use the current python executable to run sequitur_g2p.g2p as a module
+    cmd = [sys.executable, "-m", "sequitur_g2p.g2p"] + args
+    # Ensure src is in PYTHONPATH if we are running from root without install
+    env = os.environ.copy()
+    src_path = os.path.abspath("src")
+    if "PYTHONPATH" in env:
+        env["PYTHONPATH"] = src_path + os.pathsep + env["PYTHONPATH"]
+    else:
+        env["PYTHONPATH"] = src_path
+    result = subprocess.run(cmd, capture_output=True, text=True, env=env)
     return result
 
 def test_001_unicode_train(tmp_path):
@@ -69,8 +76,16 @@ def test_003_apply_variants(tmp_path):
             words.append(line.split()[0])
 
     input_str = "\n".join(words)
-    cmd = [sys.executable, "g2p.py", "--encoding=utf-8", "-V", "0.9", "--variants-number", "3", "--model", str(model), "--apply", "-"]
-    result = subprocess.run(cmd, input=input_str, capture_output=True, text=True)
+    # Use current python executable to run sequitur_g2p.g2p as a module
+    cmd = [sys.executable, "-m", "sequitur_g2p.g2p", "--encoding=utf-8", "-V", "0.9", "--variants-number", "3", "--model", str(model), "--apply", "-"]
+    # Ensure src is in PYTHONPATH
+    env = os.environ.copy()
+    src_path = os.path.abspath("src")
+    if "PYTHONPATH" in env:
+        env["PYTHONPATH"] = src_path + os.pathsep + env["PYTHONPATH"]
+    else:
+        env["PYTHONPATH"] = src_path
+    result = subprocess.run(cmd, input=input_str, capture_output=True, text=True, env=env)
 
     assert result.returncode == 0
     # We expect some output even if conversion fails for some words
@@ -110,8 +125,16 @@ def test_004_apply_file_vs_stdin(tmp_path):
     words_file.write_text("\n".join(words), encoding="utf-8")
     
     # Apply from stdin
-    cmd = [sys.executable, "g2p.py", "--encoding=utf-8", "-V", "0.9", "--variants-number", "3", "--model", str(model), "--apply", "-"]
-    result_stdin = subprocess.run(cmd, input=words_file.read_text(encoding="utf-8"), capture_output=True, text=True)
+    # Use current python executable to run sequitur_g2p.g2p as a module
+    cmd = [sys.executable, "-m", "sequitur_g2p.g2p", "--encoding=utf-8", "-V", "0.9", "--variants-number", "3", "--model", str(model), "--apply", "-"]
+    # Ensure src is in PYTHONPATH
+    env = os.environ.copy()
+    src_path = os.path.abspath("src")
+    if "PYTHONPATH" in env:
+        env["PYTHONPATH"] = src_path + os.pathsep + env["PYTHONPATH"]
+    else:
+        env["PYTHONPATH"] = src_path
+    result_stdin = subprocess.run(cmd, input=words_file.read_text(encoding="utf-8"), capture_output=True, text=True, env=env)
     
     # Apply from file
     result_file = run_g2p([

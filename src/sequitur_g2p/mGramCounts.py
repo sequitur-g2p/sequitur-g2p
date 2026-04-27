@@ -44,17 +44,17 @@ import sys
 import tempfile
 from heapq import heappop, heappush, heapreplace
 
-import misc
+from . import misc
 
 # ===========================================================================
-from IterMap import (
+from .IterMap import (
     assertIsConsolidated,
     # assertIsSortedAndConsolidated,
     # aggregate,
     consolidate,
     mergeSort,
 )
-from misc import gOpenIn, gOpenOut
+from .misc import gOpenIn, gOpenOut
 
 
 class Storage(object):

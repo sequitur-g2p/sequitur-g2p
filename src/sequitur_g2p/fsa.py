@@ -32,7 +32,7 @@ negligent actions or intended actions or fraudulent concealment.
 import pickle
 import sys
 
-from xmlwriter import XmlWriter
+from .xmlwriter import XmlWriter
 
 
 def writeAsFsa(model, xml, shouldMakeClosure=True):

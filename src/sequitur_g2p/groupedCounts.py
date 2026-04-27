@@ -31,8 +31,8 @@ import os
 
 import SparseVector
 
-from mGramCounts import AbstractFileStorage
-from misc import restartable
+from .mGramCounts import AbstractFileStorage
+from .misc import restartable
 
 
 class StoredCounts(AbstractFileStorage):

@@ -28,7 +28,7 @@ negligent actions or intended actions or fraudulent concealment.
 import copy
 import math
 
-import sequitur_
+from . import sequitur_
 
 
 class AccuDict(dict):

@@ -61,10 +61,10 @@ from itertools import starmap
 from xml.etree.ElementTree import ElementTree, SubElement
 
 ifilter = filter
-import mGramCounts
-from g2p import loadBlissLexicon
-from misc import gOpenIn, gOpenOut
-from sequitur import Segmenter, Translator
+from . import mGramCounts
+from .g2p import loadBlissLexicon
+from .misc import gOpenIn, gOpenOut
+from .sequitur import Segmenter, Translator
 
 # ===========================================================================
 nonLmTokens = set(

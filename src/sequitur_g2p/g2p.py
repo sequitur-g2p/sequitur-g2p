@@ -38,9 +38,9 @@ import codecs
 import math
 import sys
 
-import SequiturTool
-from misc import gOpenIn, gOpenOut
-from sequitur import Translator
+from . import SequiturTool
+from .misc import gOpenIn, gOpenOut
+from .sequitur import Translator
 
 
 # ===========================================================================
@@ -309,7 +309,7 @@ def main(options, args):
 def cli():
     import optparse
 
-    import tool
+    from . import tool
 
     optparser = optparse.OptionParser(
         usage="%prog [OPTION]... FILE...\n" + str(__doc__),

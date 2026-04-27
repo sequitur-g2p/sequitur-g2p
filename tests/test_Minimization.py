@@ -27,7 +27,7 @@ negligent actions or intended actions or fraudulent concealment.
 
 import unittest
 
-from Minimization import *
+from sequitur_g2p.Minimization import *
 
 
 class LinearMinimizationTestCase(unittest.TestCase):

@@ -29,7 +29,7 @@ import copy
 import heapq
 import itertools
 
-from misc import restartable
+from .misc import restartable
 
 # ===========================================================================
 if __debug__:

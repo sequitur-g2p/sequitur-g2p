@@ -31,7 +31,7 @@ import sys
 import unittest
 from io import StringIO
 
-import misc
+import sequitur_g2p.misc
 
 try:
     from LanguageModel import *
@@ -39,7 +39,7 @@ except ImportError:
     # LanguageModel depends on SparseVector, which might be missing
     pass
 
-from mGramCounts import *
+from sequitur_g2p.mGramCounts import *
 
 TestCase = unittest.TestCase
 

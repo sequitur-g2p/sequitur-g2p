@@ -35,9 +35,9 @@ import sys
 
 from sets import Set
 
-import SequiturTool
-from misc import gopen
-from sequitur import Translator
+from . import SequiturTool
+from .misc import gopen
+from .sequitur import Translator
 
 
 # ===========================================================================
