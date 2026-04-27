@@ -13,3 +13,5 @@ tests/002/cmudict-0.7b
 /_sequitur_.cpython-*-darwin.so
 /tests/002/log
 
+/.python-version
+/.coverage
