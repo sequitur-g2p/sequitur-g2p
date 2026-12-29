@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1667 $"
 __date__ = "$LastChangedDate: 2007-06-02 16:32:35 +0200 (Sat, 02 Jun 2007) $"
@@ -28,6 +26,7 @@ negligent actions or intended actions or fraudulent concealment.
 """
 
 import unittest
+
 from SequenceModel import *
 
 

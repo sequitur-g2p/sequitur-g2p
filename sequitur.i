@@ -111,12 +111,12 @@ namespace AssertionsPrivate {
     $1.reserve(length);
     for (int i = 0; i < length; ++i) {
         PyObject *sym = PySequence_Fast_GET_ITEM(seq, i);
-        if (!PyInt_Check(sym)) {
+        if (!PyLong_Check(sym)) {
             Py_DECREF(seq);
             PyErr_Format(PyExc_TypeError, "element %d not an integer", i);
             SWIG_fail;
         }
-        long ind = PyInt_AsLong(sym);
+        long ind = PyLong_AsLong(sym);
         if (ind < 0 || ind > Core::Type<Symbol>::max) {
             Py_DECREF(seq);
             PyErr_Format(PyExc_ValueError, "symbol out of range: %ld", ind);
@@ -301,7 +301,7 @@ public:
         u32 len = mgs.size();
         PyObject *result = PyList_New(len);
         for (u32 i = 0; i < len; ++i)
-            PyList_SET_ITEM(result, i, PyInt_FromLong(mgs[i]));
+            PyList_SET_ITEM(result, i, PyLong_FromLong(mgs[i]));
         return Py_BuildValue("(fN)", -p.score(), result);
     }
 }
@@ -349,7 +349,7 @@ public:
         u32 len = mgs.size();
         PyObject *result = PyList_New(len);
         for (u32 i = 0; i < len; ++i)
-            PyList_SET_ITEM(result, i, PyInt_FromLong(mgs[i]));
+            PyList_SET_ITEM(result, i, PyLong_FromLong(mgs[i]));
         return Py_BuildValue("(fN)", -p.score(), result);
     }
     PyObject *nBestNext(Translator_NBestContext *nbc) {
@@ -358,7 +358,7 @@ public:
         u32 len = mgs.size();
         PyObject *result = PyList_New(len);
         for (u32 i = 0; i < len; ++i)
-            PyList_SET_ITEM(result, i, PyInt_FromLong(mgs[i]));
+            PyList_SET_ITEM(result, i, PyLong_FromLong(mgs[i]));
         return Py_BuildValue("(fN)", -p.score(), result);
     }
 };

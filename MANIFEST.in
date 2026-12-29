@@ -5,6 +5,6 @@ include *.hh
 include *.cc
 recursive-exclude .github *
 recursive-exclude .gitignore *
-recursive-exclude appveyor *
-recursive-exclude travis *
 exclude MANIFEST.in
+recursive-include tests *.py *.txt README Makefile
+recursive-include tests/data *

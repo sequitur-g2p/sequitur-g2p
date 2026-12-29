@@ -1,103 +1,101 @@
 ---
-name: Publish Python 🐍 distributions 📦 to PyPI and TestPyPI
-on: [push]
+name: Test, build and publish
+
+on:
+  push:
+    branches: [master]
+    tags: ['*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  build:
-    name: Build Python 🐍 distributions 📦 to PyPI and TestPyPI
+  test:
+    name: Test Python ${{ matrix.python }}, SWIG ${{ matrix.swig }}
+    runs-on: ubuntu-24.04
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ['3.10', '3.11', '3.12']
-        os: [macos-15, windows-2019]
         include:
-          - os: ubuntu-22.04
-            python-version: '3.12'
-    runs-on: ${{ matrix.os }}
-    env:
-      PKG_NAME: sequitur-g2p
-      CIBW_SKIP: "cp313*"
-      CIBW_BUILD: "cp3*win* cp3*manylinux* cp3*mac*"
-      CIBW_ARCHS_MACOS: "x86_64"
-      CIBW_ARCHS_WINDOWS: "AMD64"
-      CIBW_ARCHS_LINUX: "x86_64 aarch64"
-      CIBW_ENVIRONMENT_MACOS: MACOSX_DEPLOYMENT_TARGET="10.9" CC="clang++" CXX="clang++" CFLAGS="-std=c++11 -stdlib=libc++" CXXFLAGS="-stdlib=libc++" LDFLAGS="-stdlib=libc++"
-      CIBW_MANYLINUX_X86_64_IMAGE: manylinux2014
-      CIBW_MANYLINUX_I686_IMAGE: manylinux2014
-      TEST: true
+          - {python: '3.9', swig: '4.0.2'}
+          - {python: '3.9', swig: '4.5.1'}
+          - {python: '3.12', swig: '4.1.1'}
+          - {python: '3.12', swig: '4.2.1'}
+          - {python: '3.12', swig: '4.4.1'}
+          - {python: '3.15', swig: '4.5.1'}
     steps:
-      - uses: actions/checkout@master
-      - uses: actions/checkout@v4
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          python-version: ${{ matrix.python-version }}
-
-      # TODO: support non-x86_64 platforms
-      - if: ${{ matrix.os == 'ubuntu-22.04' }}
-        run: |
-          wget -O - https://downloads.sourceforge.net/swig/swig-4.2.1.tar.gz | tar xzf - &&
-          docker run --rm -e PLAT=manylinux2014_x86_64 -v `pwd`:/io quay.io/pypa/manylinux2014_x86_64 /io/travis/build-wheels.sh
-
-      - if: ${{ matrix.os == 'windows-2019' }}
-        run: |
-          choco install swig
-
-      - if: ${{ matrix.os == 'macos-15' }}
-        run: |
-          brew update
-          brew install swig
-
-      # windows/mac builds
-      - if: ${{ matrix.os != 'ubuntu-22.04' }}
-        run: |
-          pip install -r requirements.txt
-          pip install -r dev-requirements.txt
-          pip install .
-          make travis-test
-
-      - if: ${{ matrix.os != 'ubuntu-22.04' }}
-        name: Build a binary wheel
-        run: python -m build  --wheel --outdir dist/ .
-
-      - run: ls -alR dist/ || true
-        shell: bash {0}
-
-      - if: ${{ matrix.os == 'ubuntu-22.04' }}
-        uses: actions/upload-artifact@v4
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
+          python-version: ${{ matrix.python }}
+      - run: pip install setuptools wheel pytest 'numpy>=2' 'swig==${{ matrix.swig }}'
+      # without isolation, so that the chosen SWIG version is used
+      - run: pip install --no-build-isolation --no-deps . && pip install -r requirements.txt
+      - run: pytest
+
+  sdist:
+    name: Source distribution
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: pip install build twine pytest
+      - run: python -m build --sdist
+      - run: twine check dist/*
+      - name: Test the package built from the source distribution
+        run: |
+          pip install dist/*.tar.gz
+          mkdir unpacked
+          tar xzf dist/*.tar.gz -C unpacked --strip-components=1
+          pytest unpacked/tests
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist-sdist
           path: dist/*.tar.gz
-          name: sources-${{ matrix.os }}-${{ matrix.python-version }}
-          compression-level: 0
+          if-no-files-found: error
 
-      - uses: actions/upload-artifact@v4
-        with:
-          path: dist/*.whl
-          name: wheels-${{ matrix.os }}-${{ matrix.python-version }}
-          compression-level: 0
-
-  merge:
-    needs: build
-    runs-on: ubuntu-22.04
+  wheels:
+    name: Wheels ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel, windows-2022]
     steps:
-    - name: Merge All Artifacts
-      uses: actions/upload-artifact/merge@v4
-      with:
-        name: dist
-        delete-merged: true
-        compression-level: 0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      # configured in pyproject.toml; also runs the tests on every wheel
+      - uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93  # v4.4.0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: dist-${{ matrix.os }}
+          path: wheelhouse/*.whl
+          if-no-files-found: error
 
   publish:
-    runs-on: ubuntu-22.04
-    needs: merge
+    name: Publish to PyPI
+    needs: [test, sdist, wheels]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
+          pattern: dist-*
           path: dist
-      - run: mv dist/*/* dist/ || true
-      - run: rm -rf dist/*-linux_x86_64* || true  # only want manylinux wheels
-      - run: rmdir dist/dist
-      - run: ls -alR . || true
-      - if: startsWith(github.ref, 'refs/tags')
-        name: Publish distribution 📦 to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
         with:
-           password: ${{ secrets.PYPI_API_TOKEN }}
+          password: ${{ secrets.PYPI_API_TOKEN }}

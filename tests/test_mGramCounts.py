@@ -26,12 +26,10 @@ negligent actions or intended actions or fraudulent concealment.
 """
 import sys
 import unittest
+
 from mGramCounts import *
 
 TestCase = unittest.TestCase
-
-if sys.version_info[:2] >= (3, 0):
-    xrange = range
 
 
 class MGramsTestCase(TestCase):
@@ -48,7 +46,7 @@ class MGramsTestCase(TestCase):
         self.assertEqual(iMgram, len(events))
 
     def templateTest(self, length, order):
-        self.templateTestX(mGramsFromIter, xrange(length), order)
+        self.templateTestX(mGramsFromIter, range(length), order)
         self.templateTestX(mGramsFromSequence, range(length), order)
 
     def runTest(self):
