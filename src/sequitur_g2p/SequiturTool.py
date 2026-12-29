@@ -25,7 +25,9 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
-import operator
+import ast
+import math
+import optparse
 import os.path
 import sys
 from collections import defaultdict
@@ -121,10 +123,7 @@ class Tool:
         del self.trainSample
 
         if self.options.fixed_discount:
-            discount = eval(self.options.fixed_discount)
-            if not operator.isSequenceType(discount):
-                discount = [discount]
-            discount = num.array(discount)
+            discount = num.array(self.options.fixed_discount)
         else:
             discount = None
 
@@ -242,6 +241,30 @@ class Tool:
 def procureModel(options, loadSample, log=sys.stdout):
     tool = Tool(options, loadSample, log)
     return tool.procureModel()
+
+
+def parseDiscount(text):
+    """
+    Accepts one value, or a list with one value per model order:
+    "0.1", "0.1,0.2" or "[0.1, 0.2]"
+    """
+    try:
+        values = ast.literal_eval(text.strip())
+        if not isinstance(values, (list, tuple)):
+            values = [values]
+        values = [float(v) for v in values]
+    except (ValueError, TypeError, SyntaxError):
+        raise ValueError("not a number or a list of numbers: %r" % text)
+    if not values or not all(math.isfinite(v) and v >= 0.0 for v in values):
+        raise ValueError("discounts must be finite and not negative: %r" % text)
+    return values
+
+
+def storeDiscount(option, opt, value, parser):
+    try:
+        setattr(parser.values, option.dest, parseDiscount(value))
+    except ValueError as exc:
+        raise optparse.OptionValueError("option %s: %s" % (opt, exc))
 
 
 def addTrainOptions(optparser):
@@ -366,4 +389,12 @@ def addTrainOptions(optparser):
         action="store_true",
         help="re-adjust discounts in each iteration",
     )
-    optparser.add_option("--fixed-discount", help="set discount to D and keep it fixed", metavar="D")
+    optparser.add_option(
+        "--fixed-discount",
+        dest="fixed_discount",
+        type="string",
+        action="callback",
+        callback=storeDiscount,
+        help="set discount to D and keep it fixed; D is a number or a comma-separated list with one number per order",
+        metavar="D",
+    )

@@ -165,3 +165,28 @@ def test_ramp_up_without_devel(tmp_path):
         assert result.returncode == 0, result.stderr
         assert "iteration failed" not in result.stdout
         assert os.path.exists(current)
+
+
+def test_fixed_discount(tmp_path):
+    lexicon = os.path.join("tests", "001", "lexicon.txt")
+    models = [str(tmp_path / ("model-%d" % i)) for i in range(2)]
+    options = ["--encoding=utf-8", "--train", lexicon, "--min-iterations", "2", "--max-iterations", "5"]
+
+    result = run_g2p(options + ["--fixed-discount", "0.1", "--write-model", models[0]])
+    assert result.returncode == 0, result.stderr
+    assert "fixed discount: [0.1]" in result.stdout
+
+    result = run_g2p(
+        options + ["--fixed-discount", "0.1,0.2", "--model", models[0], "--ramp-up", "--write-model", models[1]]
+    )
+    assert result.returncode == 0, result.stderr
+    assert "fixed discount: [0.1 0.2]" in result.stdout
+    assert "iteration failed" not in result.stdout
+    assert os.path.exists(models[1])
+
+
+def test_invalid_fixed_discount_is_reported():
+    result = run_g2p(["--train", "unused", "--fixed-discount", "abc"])
+    assert result.returncode == 2
+    assert "--fixed-discount: not a number" in result.stderr
+    assert "Traceback" not in result.stderr
