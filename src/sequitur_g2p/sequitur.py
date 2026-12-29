@@ -206,8 +206,7 @@ class Sample(object):
             self.builder.setSequenceModel(self.sequitur.inventory, self.masterModel)
             try:
                 eg = self.builder.create(left, right)
-            except RuntimeError:
-                error = sys.exc_info()[1]
+            except RuntimeError as error:
                 if str(error) != "final node not reachable":
                     raise
                 print(
@@ -242,8 +241,7 @@ class Sample(object):
                 for left, right in self.sample:
                     try:
                         eg = self.builder.create(left, right)
-                    except RuntimeError:
-                        error = sys.exc_info()[1]
+                    except RuntimeError as error:
                         if str(error) != "final node not reachable":
                             raise
                         print(
@@ -759,8 +757,7 @@ class Translator:
         left = self.sequitur.leftInventory.parse(left)
         try:
             logLik, joint = self.translator(left)
-        except RuntimeError:
-            exc = sys.exc_info()[1]
+        except RuntimeError as exc:
             raise self.TranslationFailure(*exc.args)
         return logLik, self.unpackJoint(joint)
 
@@ -796,8 +793,7 @@ class Translator:
         left = self.sequitur.leftInventory.parse(left)
         try:
             result = self.translator.nBestInit(left)
-        except RuntimeError:
-            exc = sys.exc_info()[1]
+        except RuntimeError as exc:
             raise self.TranslationFailure(*exc.args)
         result.logLikBest = self.translator.nBestBestLogLik(result)
         result.logLikTotal = self.translator.nBestTotalLogLik(result)
@@ -806,8 +802,7 @@ class Translator:
     def nBestNext(self, nBestContext):
         try:
             logLik, joint = self.translator.nBestNext(nBestContext)
-        except RuntimeError:
-            exc = sys.exc_info()[1]
+        except RuntimeError as exc:
             if exc.args[0] == "no further translations":
                 raise StopIteration
             else:
@@ -841,8 +836,7 @@ class Segmenter:
                 self.sequitur.rightInventory.parse(right),
             )
             logLik, joint = self.viterbi.segment(eg)
-        except RuntimeError:
-            exc = sys.exc_info()[1]
+        except RuntimeError as exc:
             raise self.SegmentationFailure(*exc.args)
         assert joint[-1] == self.sequitur.term
         joint = map(self.sequitur.inventory.symbol, joint[:-1])

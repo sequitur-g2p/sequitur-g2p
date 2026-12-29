@@ -37,6 +37,8 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
+import builtins
+import gzip
 import itertools
 import marshal
 import os
@@ -107,12 +109,10 @@ class DictStorage(Storage):
         self.items[key] = self.items.get(key, 0) + value
 
     def iter(self, sorted=False, consolidated=True):
+        items = iter(self.items.items())
         if sorted:
-            items = self.items.items()
-            items.sort()
-            return iter(items)
-        else:
-            return self.items.items()
+            items = iter(builtins.sorted(items))
+        return items
 
     def __getitem__(self, key):
         return self.items.get(key)
@@ -168,7 +168,7 @@ class ListStorage(Storage):
 class FileWriter(object):
     def __init__(self, fname):
         self.fname = fname
-        self.f = os.popen("gzip -fc >%s" % self.fname, "wb")
+        self.f = gzip.open(self.fname, "wb")
         self.n = 0
 
     def write(self, item):
@@ -196,20 +196,21 @@ class FileReader(object):
         self.fname = fname
 
     def __iter__(self):
-        f = os.popen("gzip -dc %s" % self.fname, "rb")
-        while True:
-            try:
-                yield marshal.load(f)
-            except EOFError:
-                break
-        f.close()
+        with gzip.open(self.fname, "rb") as f:
+            while True:
+                try:
+                    item = marshal.load(f)
+                except EOFError:
+                    break
+                yield item
 
 
 class AbstractFileStorage(object):
     def __init__(self, fname=None):
         self.isTemporary = fname is None
         if self.isTemporary:
-            self.fname = tempfile.mkstemp("counts")[1]
+            fd, self.fname = tempfile.mkstemp("counts")
+            os.close(fd)
         else:
             self.fname = fname
 
@@ -407,8 +408,9 @@ class TextStorage(Storage, AbstractFileStorage):
     def write(cls, file, counts, conv=None):
         it = counts.iter(consolidated=True, sorted=True)
         for (history, predicted), value in it:
-            mGram = map(conv, (predicted,) + history)
-            mGram.reverse()
+            mGram = ((predicted,) + history)[::-1]
+            if conv is not None:
+                mGram = map(conv, mGram)
             print("%s\t%s" % (" ".join(mGram), value), file=file)
 
     write = classmethod(write)
@@ -421,8 +423,9 @@ class TextStorage(Storage, AbstractFileStorage):
     def iter(self, sorted=True, consolidated=True):
         for line in gOpenIn(self.fname):
             fields = line.split()
-            mGram = map(self.inputConversion, fields[:-1])
-            mGram.reverse()
+            mGram = fields[-2::-1]
+            if self.inputConversion is not None:
+                mGram = list(map(self.inputConversion, mGram))
             item = (tuple(mGram[1:]), mGram[0])
             value = self.value(fields[-1])
             yield item, value
@@ -530,7 +533,10 @@ class MGramReduceToOrderFilter(object):
 
     def __iter__(self):
         it = iter(self.rawIter())
-        (history, predicted), value = next(it)
+        try:
+            (history, predicted), value = next(it)
+        except StopIteration:
+            return
         values = {predicted: value}
         for (h, p), v in it:
             if h == history:
@@ -625,7 +631,8 @@ class ClosedVocablary(Vocabulary):
             self.addSym(s, soft)
 
     def sort(self):
-        self.list.sort()
+        # None cannot be compared to strings, it stays in front
+        self.list = [None] + sorted(self.list[1:])
         self.dir = dict([(s, i) for i, s in enumerate(self.list)])
         self.noneIndex = self.dir[None]
         self.unknownIndex = self.dir[self.unknownSymbol]

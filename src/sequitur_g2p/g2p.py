@@ -39,7 +39,7 @@ import math
 import sys
 
 from . import SequiturTool
-from .misc import gOpenIn, gOpenOut
+from .misc import gOpenIn, gOpenInBinary, gOpenOut, openOut
 from .sequitur import Translator
 
 
@@ -59,21 +59,25 @@ def loadPlainSample(fname, encoding=None):
 def pronunciationsFromXmlLexicon(xml):
     pronunciations = {}
     lexicon = xml.getroot()
-    for lemma in lexicon.getiterator("lemma"):
+    for lemma in lexicon.iter("lemma"):
         orth = [orth.text.strip() for orth in lemma.findall("orth") if orth.text is not None]
         phon = [tuple((phon.text or "").split()) for phon in lemma.findall("phon")]
-        for w in orth:
-            if w in pronunciations:
-                pronunciations[w] += phon
-            else:
-                pronunciations[w] = phon
+        # a spelling can be listed twice; every spelling needs a list of its own
+        for w in dict.fromkeys(orth):
+            pronunciations.setdefault(w, []).extend(phon)
     return pronunciations
 
 
-def loadBlissLexicon(fname, encoding=None):
+def loadXml(fname):
+    "The encoding is specified in the file itself."
     from xml.etree.ElementTree import ElementTree
 
-    xml = ElementTree(file=gOpenIn(fname, encoding))
+    with gOpenInBinary(fname) as f:
+        return ElementTree(file=f)
+
+
+def loadBlissLexicon(fname):
+    xml = loadXml(fname)
     pronunciations = pronunciationsFromXmlLexicon(xml)
     result = [
         (orth, phon)
@@ -89,10 +93,13 @@ def loadG2PSample(fname, encoding=None):
     if fname == "-":
         sample = loadPlainSample(fname, encoding)
     else:
-        firstLine = gOpenIn(fname, encoding).readline()
-        if firstLine.startswith("<?xml"):
+        with gOpenInBinary(fname) as f:
+            start = f.readline()
+        if start.startswith(codecs.BOM_UTF8):
+            start = start[len(codecs.BOM_UTF8) :]
+        if start.startswith((b"<?xml", b"<lexicon")):
             sample = [
-                (tuple(orth), tuple(phon)) for orth, phon in loadBlissLexicon(fname, encoding)
+                (tuple(orth), tuple(phon)) for orth, phon in loadBlissLexicon(fname)
             ]
         else:
             sample = loadPlainSample(fname, encoding)
@@ -163,15 +170,10 @@ class MemoryTranslator:
 def mainTest(translator, testSample, options, output_file, encoding=None):
     if options.shouldTranspose:
         testSample = SequiturTool.transposeSample(testSample)
-    if options.testResult:
-        resultFile = gOpenOut(options.testResult, encoding)
-    else:
-        resultFile = None
     from .Evaluation import Evaluator
 
     evaluator = Evaluator()
     evaluator.setSample(testSample)
-    evaluator.resultFile = resultFile
     evaluator.verboseLog = output_file
     if options.test_segmental:
         supraSegmental = set([".", "'", '"'])
@@ -180,7 +182,11 @@ def mainTest(translator, testSample, options, output_file, encoding=None):
             return filter(lambda p: p not in supraSegmental, phon)
 
         evaluator.compareFilter = removeSupraSegmental
-    result = evaluator.evaluate(translator)
+    if options.testResult:
+        with openOut(options.testResult, encoding) as evaluator.resultFile:
+            result = evaluator.evaluate(translator)
+    else:
+        result = evaluator.evaluate(translator)
     print(result)
 
 
@@ -220,8 +226,7 @@ def mainApply(translator, options, output_file, encoding=None):
             else:
                 result = translator(left)
                 print(("%s\t%s" % (word, " ".join(result))), file=output_file)
-        except translator.TranslationFailure:
-            exc = sys.exc_info()[1]
+        except translator.TranslationFailure as exc:
             try:
                 print('failed to convert "%s": %s' % (word, exc), file=sys.stderr)
             except:
@@ -238,8 +243,7 @@ def mainApplyWord(translator, options, output_file):
     try:
         result = translator(left)
         print(("%s\t%s" % (word, " ".join(result))), file=output_file)
-    except translator.TranslationFailure:
-        exc = sys.exc_info()[1]
+    except translator.TranslationFailure as exc:
         try:
             print('failed to convert "%s": %s' % (word, exc), file=sys.stderr)
         except:

@@ -7,6 +7,7 @@ import gzip
 import io
 import os
 import sys
+from contextlib import contextmanager
 
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1691 $"
@@ -215,10 +216,12 @@ def reportMemoryProfile(root):
 
 def gOpenOut(fname, encoding=None):
     if fname == "-":
+        if not hasattr(sys.stdout, "buffer"):
+            # replaced by something that only takes text, e.g. StringIO
+            return sys.stdout
         out = sys.stdout.buffer
     elif os.path.splitext(fname)[1] == ".gz":
-        out = os.popen("gzip -fc >%s" % fname, "w")
-    #       out = gzip.open(fname, 'w')
+        return gzip.open(fname, "wt", encoding=encoding)
     else:
         out = io.open(fname, "w", encoding=encoding)
         return out
@@ -231,6 +234,8 @@ def gOpenOut(fname, encoding=None):
 
 def gOpenIn(fname, encoding=None):
     if fname == "-":
+        if not hasattr(sys.stdin, "buffer"):
+            return sys.stdin
         inp = sys.stdin.buffer
     elif os.path.splitext(fname)[1] == ".gz":
         if not os.path.isfile(fname):
@@ -243,6 +248,43 @@ def gOpenIn(fname, encoding=None):
     if encoding:
         inp = codecs.getreader(encoding)(inp)
     return inp
+
+
+def gOpenInBinary(fname):
+    "For formats that specify their own encoding, like XML."
+    if fname == "-":
+        return sys.stdin.buffer
+    elif os.path.splitext(fname)[1] == ".gz":
+        return gzip.open(fname, "rb")
+    else:
+        return open(fname, "rb")
+
+
+@contextmanager
+def openOut(fname, encoding=None, binary=False):
+    """
+    Output file for use in a with statement.  Closing it explicitly matters:
+    a file that is only cleaned up at interpreter exit can lose its contents.
+    """
+    if fname == "-":
+        sys.stdout.flush()
+    f = gOpenOutBinary(fname) if binary else gOpenOut(fname, encoding)
+    try:
+        yield f
+    finally:
+        if fname == "-":
+            f.flush()
+        else:
+            f.close()
+
+
+def gOpenOutBinary(fname):
+    if fname == "-":
+        return sys.stdout.buffer
+    elif os.path.splitext(fname)[1] == ".gz":
+        return gzip.open(fname, "wb")
+    else:
+        return open(fname, "wb")
 
 
 # ===========================================================================

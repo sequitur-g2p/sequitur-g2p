@@ -40,7 +40,10 @@ if __debug__:
 
         def __iter__(self):
             it = iter(self.seq)
-            previous = next(it)
+            try:
+                previous = next(it)
+            except StopIteration:
+                return
             yield previous
             for item in it:
                 if previous[0] > item[0]:
@@ -54,7 +57,10 @@ if __debug__:
 
         def __iter__(self):
             it = iter(self.seq)
-            previous = next(it)
+            try:
+                previous = next(it)
+            except StopIteration:
+                return
             yield previous
             for item in it:
                 if previous[0] >= item[0]:
@@ -81,20 +87,21 @@ def mergeSort(seqs):
     """
     perform merge sort on a list of sorted iterators
     """
+    # the index keeps the heap from comparing iterators when items are equal
     queue = []
-    for s in seqs:
+    for i, s in enumerate(seqs):
         s = assertIsSorted(s)
         it = iter(s)
         try:
-            queue.append((next(it), it.__next__))
+            queue.append((next(it), i, it))
         except StopIteration:
             pass
     heapq.heapify(queue)
     while queue:
-        item, it = queue[0]
+        item, i, it = queue[0]
         yield item
         try:
-            heapq.heapreplace(queue, (it(), it))
+            heapq.heapreplace(queue, (next(it), i, it))
         except StopIteration:
             heapq.heappop(queue)
 
@@ -106,7 +113,10 @@ def consolidateInPlaceAdd(seq):
     """
     seq = assertIsSorted(seq)
     it = iter(seq)
-    key, value = next(it)
+    try:
+        key, value = next(it)
+    except StopIteration:
+        return
     ownsValue = False
     for k, v in it:
         if k == key:
@@ -131,7 +141,10 @@ def aggregate(seq):
     seq = assertIsSorted(seq)
     it = iter(seq)
 
-    key, value = next(it)
+    try:
+        key, value = next(it)
+    except StopIteration:
+        return
     current = [value]
     for k, value in it:
         if k == key:

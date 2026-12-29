@@ -54,15 +54,13 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
-import codecs
 import sys
 from itertools import starmap
-from xml.etree.ElementTree import ElementTree, SubElement
+from xml.etree.ElementTree import SubElement
 
-ifilter = filter
 from . import mGramCounts
-from .g2p import loadBlissLexicon
-from .misc import gOpenIn, gOpenOut
+from .g2p import loadBlissLexicon, loadXml
+from .misc import gOpenIn, openOut
 from .modelio import loadModel
 from .sequitur import Segmenter, Translator
 
@@ -112,12 +110,12 @@ def addGraphonesToLexicon(xml, graphones):
 
 def changeSyntaticToPhonetic(xml):
     lexicon = xml.getroot()
-    for lemma in lexicon.getiterator("lemma"):
+    for lemma in lexicon.iter("lemma"):
         if lemma.get("special"):
             continue
         phon = lemma.find("phon")
         if phon is not None:
-            phon = phon.text.split()
+            phon = (phon.text or "").split()
             phon.append("#1")
         synt = lemma.find("synt")
         if synt is None:
@@ -146,7 +144,11 @@ class Fragmentizer:
         segmenter = Segmenter(self.model)
         fragments = set()
         for orth, phon in lexicon:
-            logLik, joint = segmenter.firstBestJoint(orth, phon)
+            try:
+                logLik, joint = segmenter.firstBestJoint(orth, phon)
+            except Segmenter.SegmentationFailure:
+                print('failed to segment "%s" /%s/' % (orth, " ".join(phon)))
+                continue
             for fragment in joint:
                 fragments.add(fragment)
             joint = [lmToken(gra, pho) for gra, pho in joint]
@@ -222,6 +224,8 @@ class EventGenerator:
     def __call__(self, source):
         for line in source:
             words = line.split()
+            if not words:
+                continue
             if words[0] != "<s>":
                 assert words[-1] != "</s>"
                 words = ["<s>"] + words + ["</s>"]
@@ -337,21 +341,15 @@ def main(options, args):
     encoding = options.encoding
     # 1. load reference lexicon
     print("loading reference lexicon ...")
-    lexicon = loadBlissLexicon(options.lexicon, encoding)
+    lexicon = loadBlissLexicon(options.lexicon)
     knownWords = set([orth for orth, phon in lexicon])
 
     # 2. load model for fragmentizing unknown words
     if options.subliminal_lexicon:
         print("loading subliminal lexicon ...")
-        subliminalLexicon = loadBlissLexicon(options.subliminal_lexicon, encoding)
+        subliminalLexicon = loadBlissLexicon(options.subliminal_lexicon)
     else:
         subliminalLexicon = None
-
-    if options.subliminal_g2p:
-        print("loading subliminal g2p model ...")
-        subliminalG2p = loadModel(options.subliminal_g2p)
-    else:
-        subliminalG2p = None
 
     if options.g2pModel:
         print("loading g2p model ...")
@@ -362,8 +360,6 @@ def main(options, args):
         fragmentizer = Fragmentizer(model)
         if subliminalLexicon:
             fragmentizer.addSupervised(subliminalLexicon)
-        if subliminalG2p:
-            fragmentizer.addSupervised(subliminalG2p)
         graphones = model.sequitur.symbols()
         graphones.remove(model.sequitur.symbol(model.sequitur.term))
     else:
@@ -372,34 +368,35 @@ def main(options, args):
     # 3. add fragments to lexicon
     if options.write_lexicon:
         print("creating extended lexicon ...")
-        xmlLexicon = ElementTree(file=options.lexicon)
+        xmlLexicon = loadXml(options.lexicon)
         if options.model_type == "phonemes":
             changeSyntaticToPhonetic(xmlLexicon)
         else:
             addGraphonesToLexicon(xmlLexicon, graphones)
-        xmlLexicon.write(gOpenOut(options.write_lexicon, encoding), encoding)
+        with openOut(options.write_lexicon, binary=True) as f:
+            xmlLexicon.write(f, encoding, xml_declaration=True)
 
     # 4. determine set of LM tokens
     vocabulary = mGramCounts.ClosedVocablary()
     vocabulary.add(["<s>", "</s>"])
     if options.model_type == "flat-hybrid":
-        vocabulary.add(ifilter(isLmToken, knownWords), soft=True)
+        vocabulary.add(filter(isLmToken, knownWords), soft=True)
     if graphones:
         vocabulary.add(starmap(lmToken, graphones))
     vocabulary.sort()
     if options.write_tokens:
-        f = gOpenOut(options.write_tokens, encoding)
-        if options.model_type == "phonemes":
-            phonemes = set(p for orth, phon in lexicon for p in phon)
-            phonemes.add("#1")
-            if "si" in phonemes:
-                phonemes.remove("si")
-            for p in sorted(phonemes):
-                print(p, file=f)
-        else:
-            for w in vocabulary:
-                if w is not None:
-                    print(w, file=f)
+        with openOut(options.write_tokens, encoding) as f:
+            if options.model_type == "phonemes":
+                phonemes = set(p for orth, phon in lexicon for p in phon)
+                phonemes.add("#1")
+                if "si" in phonemes:
+                    phonemes.remove("si")
+                for p in sorted(phonemes):
+                    print(p, file=f)
+            else:
+                for w in vocabulary:
+                    if w is not None:
+                        print(w, file=f)
 
     # 5./6. set-up LM event generator
     if options.write_counts or options.write_events:
@@ -411,7 +408,7 @@ def main(options, args):
             elif options.range_type == "words":
                 events.setTrueWordRange()
             else:
-                assert ValueError(options.range_type)
+                raise ValueError(options.range_type)
         elif options.model_type == "fragments":
             events = OovEventGenerator(knownWords, fragmentizer, order)
         elif options.model_type == "phonemes":
@@ -420,38 +417,70 @@ def main(options, args):
     # 5. create modified LM training corpus counts
     if options.write_events:
         print("creating sequence model events ...")
-        f = gOpenOut(options.write_events, encoding)
-        for event, count in events(gOpenIn(options.text, encoding)):
-            print(repr(event), "\t", count, file=f)
+        with openOut(options.write_events, encoding) as f:
+            for event, count in events(gOpenIn(options.text, encoding)):
+                print(repr(event), "\t", count, file=f)
 
     # 6. count LM events
     if options.write_counts:
         print("creating sequence model counts ...")
         counts = mGramCounts.SimpleMultifileStorage()
         counts.addIter(events(gOpenIn(options.text, encoding)))
-        mGramCounts.TextStorage.write(gOpenOut(options.write_counts, encoding), counts)
+        with openOut(options.write_counts, encoding) as f:
+            mGramCounts.TextStorage.write(f, counts)
 
     # 7. dump list of OOV words and their corresponding fragmentation
     if options.write_fragments:
         print("dumping fragments ...")
-        f = gOpenOut(options.write_fragments, encoding)
-        events = OovFragmentGenerator(knownWords, fragmentizer)
-        fragments = events(gOpenIn(options.text, encoding))
-        for event in fragments.keys():
-            print(event, "\t", " ".join(fragments[event]), file=f)
+        with openOut(options.write_fragments, encoding) as f:
+            events = OovFragmentGenerator(knownWords, fragmentizer)
+            fragments = events(gOpenIn(options.text, encoding))
+            for event in fragments.keys():
+                print(event, "\t", " ".join(fragments[event]), file=f)
 
     # 8. dump modified LM training text
     if options.write_lm_text:
         print("dumping modified LM training text ...")
-        f = gOpenOut(options.write_lm_text, encoding)
-        events = OovFragmentGenerator(knownWords, fragmentizer)
-        for line in gOpenIn(options.text, encoding):
-            words = line.split()
-            modWords = events.modifyLmText(words)
-            print(" ".join(modWords), file=f)
+        with openOut(options.write_lm_text, encoding) as f:
+            events = OovFragmentGenerator(knownWords, fragmentizer)
+            for line in gOpenIn(options.text, encoding):
+                words = line.split()
+                modWords = events.modifyLmText(words)
+                print(" ".join(modWords), file=f)
 
 
 # ===========================================================================
+def checkOptions(optparser, options):
+    "Report unusable combinations of options before doing any work."
+
+    def given(*names):
+        return ["--" + n.replace("_", "-") for n in names if getattr(options, n)]
+
+    if options.subliminal_g2p:
+        optparser.error("--subliminal-g2p is not implemented")
+    if not options.lexicon:
+        optparser.error("--lexicon is required")
+    if options.model_type not in (None, "flat-hybrid", "fragments", "phonemes"):
+        optparser.error("unknown --model-type: %s" % options.model_type)
+    if options.range_type not in ("fragments", "words"):
+        optparser.error("unknown --range-type: %s" % options.range_type)
+
+    needText = given("write_events", "write_counts", "write_fragments", "write_lm_text")
+    if needText and not options.text:
+        optparser.error("%s requires --text" % needText[0])
+
+    needType = given("write_events", "write_counts")
+    if needType and not options.model_type:
+        optparser.error("%s requires --model-type" % needType[0])
+
+    needModel = given("write_fragments", "write_lm_text")
+    if options.model_type != "phonemes":
+        needModel += given("write_lexicon", "write_events", "write_counts")
+    needModel += given("subliminal_lexicon")
+    if needModel and not options.g2pModel:
+        optparser.error("%s requires --g2p" % needModel[0])
+
+
 def cli():
     import optparse
 
@@ -472,14 +501,14 @@ def cli():
     )
     optparser.add_option(
         "--subliminal-g2p",
-        help="""use Sequitur model FILE as a subliminal grapheme-to-phoneme model""",
+        help="not implemented",
         metavar="FILE",
     )
     optparser.add_option(
         "-g",
         "--g2p",
         dest="g2pModel",
-        help="use Sequitur grapheme-to-phoneme model FILE tofragmentize unknown words",
+        help="use Sequitur grapheme-to-phoneme model FILE to fragmentize unknown words",
         metavar="FILE",
     )
 
@@ -518,11 +547,10 @@ def cli():
     optparser.add_option("--write-counts", help="write new LM counts to FILE", metavar="FILE")
     options, args = optparser.parse_args()
 
-    enc = options.encoding
-    if hasattr(sys.stdout, "buffer"):
-        sys.stdout = codecs.getwriter(enc)(sys.stdout.buffer, errors="backslashreplace")
-    else:
-        sys.stdout = codecs.getwriter(enc)(sys.stdout, errors="backslashreplace")
+    checkOptions(optparser, options)
+
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding=options.encoding, errors="backslashreplace")
 
     main(options, args)
 
