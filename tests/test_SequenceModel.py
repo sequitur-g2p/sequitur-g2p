@@ -27,7 +27,7 @@ negligent actions or intended actions or fraudulent concealment.
 
 import unittest
 
-from SequenceModel import *
+from sequitur_g2p.SequenceModel import *
 
 
 class SequenceModelEstimatorTestCase(unittest.TestCase):

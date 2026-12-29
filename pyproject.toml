@@ -1,8 +1,105 @@
+[project]
+name = "sequitur-g2p"
+version = "1.0.1668.30"
+description = "sequence and joint-sequence modelling tool for g2p"
+readme = "README.md"
+authors = [
+    { name = "Maximilian Bisani", email = "unknown@example.com" }
+]
+maintainers = [
+    { name = "Jan 'Yenda' Trmal", email = "jtrmal@gmail.com" }
+]
+requires-python = ">=3.9.0"
+license = "GPL-2.0-only"
+keywords = ["g2p", "grapheme-to-phoneme", "sequitur", "grapheme", "phoneme"]
+classifiers = [
+    "Development Status :: 6 - Mature",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering",
+    "Programming Language :: Python",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "numpy>=2.0.0",
+]
+
+[project.urls]
+"Homepage" = "https://github.com/sequitur-g2p/sequitur-g2p"
+"Original site" = "https://www-i6.informatik.rwth-aachen.de/web/Software/g2p.html"
+"Bug Tracker" = "https://github.com/sequitur-g2p/sequitur-g2p/issues"
+
+[project.scripts]
+g2p = "sequitur_g2p.g2p:cli"
+"g2p.py" = "sequitur_g2p.g2p:cli"
+makeOvModel = "sequitur_g2p.makeOvModel:cli"
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "twine",
+    "numpy",
+    "wheel",
+    "build",
+    "cibuildwheel",
+    "auditwheel",
+    "cryptography",
+    "ruff",
+    "pytest>=8.4.2",
+    "pytest-cov>=7.1.0",
+]
+
+[tool.setuptools]
+packages = ["sequitur_g2p"]
+# deprecated aliases of the modules in sequitur_g2p
+py-modules = [
+    "Evaluation",
+    "Minimization",
+    "SequenceModel",
+    "SequiturTool",
+    "g2p",
+    "misc",
+    "sequitur",
+    "sequitur_",
+    "symbols",
+    "tool",
+]
+package-dir = {"" = "src"}
+
+[tool.setuptools.package-data]
+"*" = ["*.cc", "*.hh", "*.i", "_sequitur_*.so"]
+
 [build-system]
-requires = ["setuptools", "wheel", "numpy>=1.14.2", "swig>=4.2.1"]
+requires = ["setuptools>=61", "wheel", "numpy>=1.14.2", "swig>=4.2.1"]
+build-backend = "setuptools.build_meta"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["src"]
+omit = ["tests/test_*.py", "setup.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "def __repr__",
+    "raise NotImplementedError",
+]
 
 [tool.cibuildwheel]
 # CPython only; the free-threaded variants (cp314t etc.) do not match

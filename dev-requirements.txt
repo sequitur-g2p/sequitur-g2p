@@ -1,8 +1,0 @@
-pytest
-twine
-numpy
-wheel
-build
-cibuildwheel
-auditwheel
-cryptography

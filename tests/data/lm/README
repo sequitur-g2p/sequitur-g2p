@@ -1,0 +1,20 @@
+Reference data for test_LanguageModel.py and test_makeOvModel.py. Do not
+regenerate it with the current version.
+
+It was created with the first revision in this repository (1162d54) under
+Python 2.7, including the extension module SparseVector.pyx, which needed
+minor changes to compile with Cython 0.29.
+
+corpus.txt        the text of LICENSE
+vocabulary.txt    words occurring at least twice, and one that never occurs
+
+mGramCounts.py --text corpus.txt --order 3 --write raw.counts --counts-of-counts raw.coc
+mGramCounts.py --text corpus.txt --order 3 --vocabulary vocabulary.txt --write mapped.counts
+LanguageModel.py --read mapped.counts --vocabulary vocabulary.txt --counts-of-counts raw.coc
+                 --order 1 --lm lm1.arpa     (and 3, lm3.arpa)
+                 --order 3 --lm-format estar --lm lm.txt
+                 (lm3.estar contains the parts 1, 1bo, 2, 2bo and 3)
+
+ov-model          trained on tests/001/lexicon.txt (Python 2 pickle)
+makeOvModel.py -l ov-lexicon.xml -t ov-text -g ov-model --model-type flat-hybrid
+               --range-type fragments --write-counts flat-hybrid-fragments.counts   (and words)

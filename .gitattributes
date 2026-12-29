@@ -1,3 +1,3 @@
 # test data must not get Windows line ends
-tests/data/* -text
+tests/data/** -text
 tests/00?/* text eol=lf

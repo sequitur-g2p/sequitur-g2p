@@ -1,196 +1,177 @@
-__author__ = "Maximilian Bisani"
-__version__ = "$LastChangedRevision: 1667 $"
-__date__ = "$LastChangedDate: 2007-06-02 16:32:35 +0200 (Sat, 02 Jun 2007) $"
-__copyright__ = "Copyright (c) 2004-2005  RWTH Aachen University"
-__license__ = """
-This program is free software; you can redistribute it and/or modify
-it under the terms of the GNU General Public License Version 2 (June
-1991) as published by the Free Software Foundation.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program; if not, you will find it at
-http://www.gnu.org/licenses/gpl.html, or write to the Free Software
-Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110,
-USA.
-
-Should a provision of no. 9 and 10 of the GNU General Public License
-be invalid or become invalid, a valid provision is deemed to have been
-agreed upon which comes closest to what the parties intended
-commercially. In any case guarantee/warranty shall be limited to gross
-negligent actions or intended actions or fraudulent concealment.
+"""
+Counting n-grams and building language models.  The reference output comes
+from the original version for Python 2, see data/lm/README.
 """
 
-import difflib
-import itertools
+import ast
+import gzip
+import os
+import subprocess
 import sys
-import unittest
-from io import StringIO
 
-import misc
+import pytest
 
-try:
-    from LanguageModel import *
-except ImportError:
-    # LanguageModel depends on SparseVector, which might be missing
-    pass
-
-from mGramCounts import *
-
-TestCase = unittest.TestCase
-
-
-class EqualFile(StringIO):
-    def __init__(self, fname):
-        super(EqualFile, self).__init__()
-        self.reference = gOpenIn(fname).read()
-        self.data = None
-
-    def close(self):
-        self.data = self.getvalue()
-        super(EqualFile, self).close()
-
-    def __nonzero__(self):
-        if self.data is None:
-            self.data = self.getvalue()
-        if self.data == self.reference:
-            return True
-        else:
-            self.diff()
-            return False
-
-    def diff(self):
-        if self.data is None:
-            self.data = self.getvalue()
-        diff = difflib.unified_diff(self.reference.split("\n"), self.data.split("\n"))
-        for line in diff:
-            print(line, file=sys.stderr)
-
-
-@unittest.skipIf(
-    "LanguageModelBuilder" not in globals(),
-    "Legacy skip: LanguageModelBuilder not found (likely SparseVector missing, which was also the case in the original codebase)",
+from sequitur_g2p.IterMap import innerJoin, leftJoin
+from sequitur_g2p.LanguageModel import (
+    AbsoluteDiscounting,
+    LanguageModelBuilder,
+    Lm,
+    contract,
+    loadCounts,
+    store,
+    ungroup,
 )
-class MGramCountTestCase(TestCase):
-    """
-    regenerate reference data:
-    mGramCounts.py --text tests/nab-mini-corpus.txt.gz
-                   --write tests/nab-mini-corpus.raw-counts.gz
-                   --counts-of-counts tests/nab-mini-corpus.raw-coc
-
-    mGramCounts.py --text tests/nab-mini-corpus.txt.gz
-                   --vocab tests/nab-5k-vocabulary.txt.gz
-                   --write tests/nab-mini-corpus.mapped-counts.gz
-    """
-
-    def testLoadVocabulary(self):
-        vocabulary = loadVocabulary("tests/nab-5k-vocabulary.txt.gz")
-        self.assertEqual(vocabulary.size(), 4990)
-
-    order = 2
-
-    def templateTestRawCounts(self, StorageClass):
-        text = misc.gOpenIn("tests/nab-mini-corpus.txt.gz")
-        sentences = itertools.imap(str.split, text)
-        grams = mGramsChainCount(sentences, self.order)
-        counts = StorageClass()
-        counts.addIter(grams)
-
-        f = EqualFile("tests/nab-mini-corpus.raw-counts.gz")
-        TextStorage.write(f, counts)
-        self.assertTrue(f)
-
-    def templateTestMappedCounts(self, StorageClass):
-        vocabulary = loadVocabulary("tests/nab-5k-vocabulary.txt.gz")
-        text = misc.gOpenIn("tests/nab-mini-corpus.txt.gz")
-        sentences = itertools.imap(str.split, text)
-        sentences = itertools.imap(lambda s: map(vocabulary.map, s), sentences)
-        grams = mGramsChainCount(sentences, self.order)
-        counts = StorageClass()
-        counts.addIter(grams)
-
-        f = EqualFile("tests/nab-mini-corpus.mapped-counts.gz")
-        TextStorage.write(f, counts)
-        self.assertTrue(f)
-
-    def testCoutsOfCounts(self):
-        counts = TextStorage("tests/nab-mini-corpus.raw-counts.gz")
-        coc = [mGramCounts.countsOfCounts(mGramReduceToOrder(counts, order)) for order in range(self.order)]
-        reference = eval(open("tests/nab-mini-corpus.raw-coc").read())
-        for order in range(self.order):
-            self.assertEqual(coc[order], reference[order])
-
-
-for StorageClass in [
+from sequitur_g2p.mGramCounts import (
+    BiHeapMultifileStorage,
     DictStorage,
     ListStorage,
     SimpleMultifileStorage,
-    BiHeapMultifileStorage,
-]:
-
-    def testRawCounts(self, StorageClass=StorageClass):
-        return self.templateTestRawCounts(StorageClass)
-
-    def testMappedCounts(self, StorageClass=StorageClass):
-        return self.templateTestMappedCounts(StorageClass)
-
-    setattr(MGramCountTestCase, "testRawCountsWith" + StorageClass.__name__, testRawCounts)
-    setattr(
-        MGramCountTestCase,
-        "testMappedCountsWith" + StorageClass.__name__,
-        testMappedCounts,
-    )
-
-
-@unittest.skipIf(
-    "LanguageModelBuilder" not in globals(),
-    "Legacy skip: LanguageModelBuilder not found (likely SparseVector missing, which was also the case in the original codebase)",
+    loadVocabulary,
+    mGramsChainCount,
 )
-class LanguageModelTestCase(TestCase):
-    """
-    regenerate reference data:
-    LanguageModel.py --read tests/nab-mini-corpus.mapped-counts.gz
-                     --vocab tests/nab-5k-vocabulary.txt.gz
-                     --counts-of-counts tests/nab-mini-corpus.raw-coc
-                     --order 1
-                     --lm tests/nab-mini-corpus.unigram.lm.gz
 
-    LanguageModel.py --read tests/nab-mini-corpus.mapped-counts.gz
-                     --vocabulary tests/nab-5k-vocabulary.txt.gz
-                     --counts-of-counts tests/nab-mini-corpus.raw-coc
-                     --order 3
-                     --lm tests/nab-mini-corpus.trigram.lm.gz
-    """
-
-    order = 3
-
-    def setUp(self):
-        self.vocabulary = loadVocabulary("tests/nab-5k-vocabulary.txt.gz")
-        self.counts = loadCounts("tests/nab-mini-corpus.mapped-counts.gz", self.vocabulary)
-        self.coc = eval(open("tests/nab-mini-corpus.raw-coc").read())
-        self.builder = LanguageModelBuilder()
-        self.builder.setVocabulary(self.vocabulary)
-
-    def testUnigram(self):
-        self.builder.setHighestOrder(0)
-        self.builder.estimateDiscounts(self.coc)
-        f = EqualFile("tests/nab-mini-corpus.unigram.lm.gz")
-        lm = LmArpaWriter(f, 0)
-        self.builder.build(self.counts, lm)
-        self.assertTrue(f)
-
-    def testTrigram(self):
-        self.builder.setHighestOrder(2)
-        self.builder.estimateDiscounts(self.coc)
-        f = EqualFile("tests/nab-mini-corpus.trigram.lm.gz")
-        lm = LmArpaWriter(f, 2)
-        self.builder.build(self.counts, lm)
-        self.assertTrue(f)
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "lm")
 
 
-if __name__ == "__main__":
-    unittest.main()
+def data(name):
+    return os.path.join(DATA, name + ".gz")
+
+
+def read(path):
+    if str(path).endswith(".gz"):
+        with gzip.open(str(path), "rt", encoding="utf-8") as f:
+            return f.read()
+    with open(str(path), encoding="utf-8") as f:
+        return f.read()
+
+
+def assertSameModel(actual, expected):
+    "The comment at the top differs, and numbers may differ in the last digit."
+
+    def fields(text):
+        text = text[text.index("\\data\\") :]
+        return [line.split("\t") for line in text.splitlines()]
+
+    def same(a, e):
+        try:
+            return float(a) == pytest.approx(float(e), rel=1e-4, abs=2e-6)
+        except ValueError:
+            return a == e
+
+    actual, expected = fields(actual), fields(expected)
+    assert len(actual) == len(expected)
+    for a, e in zip(actual, expected):
+        assert len(a) == len(e) and all(map(same, a, e)), (a, e)
+
+
+@pytest.fixture
+def run(tmp_path):
+    def run(module, *args):
+        env = dict(os.environ)
+        env.pop("PYTHONPATH", None)
+        result = subprocess.run(
+            [sys.executable, "-m", "sequitur_g2p." + module] + [str(a) for a in args],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            encoding="utf-8", cwd=str(tmp_path), env=env, timeout=300,
+        )  # fmt: skip
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    return run
+
+
+@pytest.fixture
+def lm_input(tmp_path):
+    "uncompressed, because LanguageModel writes a file next to the counts"
+    for name in ["mapped.counts", "vocabulary.txt", "raw.coc"]:
+        (tmp_path / name).write_text(read(data(name)), encoding="utf-8")
+    return ["--read=mapped.counts", "--vocabulary=vocabulary.txt", "--counts-of-counts=raw.coc"]
+
+
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("storage", ["smf", "bhmf", "list", "dict"])
+def test_count_ngrams(run, tmp_path, storage):
+    common = ["--text", data("corpus.txt"), "--order=3", "--storage-class", storage]
+    run("mGramCounts", *common, "--write=raw.gz", "--counts-of-counts=coc")
+    assert read(tmp_path / "raw.gz") == read(data("raw.counts"))
+    assert ast.literal_eval(read(tmp_path / "coc")) == ast.literal_eval(read(data("raw.coc")))
+
+    run("mGramCounts", *common, "--vocabulary", data("vocabulary.txt"), "--write=mapped")
+    assert read(tmp_path / "mapped") == read(data("mapped.counts"))
+
+
+@pytest.mark.parametrize("StorageClass", [SimpleMultifileStorage, BiHeapMultifileStorage])
+def test_limited_memory(StorageClass):
+    sentences = [line.split() for line in read(data("corpus.txt")).splitlines()]
+    counts, expected = StorageClass(), DictStorage()
+    counts.setMemoryLimit(100)
+    counts.addIter(mGramsChainCount(sentences, 2))
+    expected.addIter(mGramsChainCount(sentences, 2))
+    assert list(counts.iter(sorted=True, consolidated=True)) == list(expected.iter(sorted=True))
+    assert len(counts.files) > 1
+
+
+def test_list_storage_can_be_read_twice():
+    counts = ListStorage()
+    counts.addIter([(((), "a"), 1), (((), "a"), 2)])
+    for i in range(2):
+        assert list(counts.iter(sorted=True, consolidated=True)) == [(((), "a"), 3)]
+
+
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("order", [1, 3])
+def test_arpa(run, lm_input, tmp_path, order):
+    run("LanguageModel", *lm_input, "--order", order, "--lm=lm.gz")
+    assertSameModel(read(tmp_path / "lm.gz"), read(data("lm%d.arpa" % order)))
+
+
+def test_estar(run, lm_input, tmp_path):
+    run("LanguageModel", *lm_input, "--order=3", "--lm-format=estar", "--lm=lm.txt")
+    parts = [read(tmp_path / ("lm.estar-%s.txt" % part)) for part in ["1", "1bo", "2", "2bo", "3"]]
+    assertSameModel("".join(parts), read(data("lm3.estar")))
+
+
+def test_changed_input_is_noticed(run, lm_input, tmp_path):
+    run("LanguageModel", *lm_input, "--order=3", "--lm=first")
+    counts = tmp_path / "mapped.counts"
+    binary = tmp_path / "mapped.counts.bin"
+    assert binary.exists()
+    os.utime(str(binary), (2000, 2000))
+    os.utime(str(tmp_path / "vocabulary.txt"), (1000, 1000))
+    os.utime(str(counts), (1000, 1000))
+    run("LanguageModel", *lm_input, "--order=3", "--lm=second")
+    assert binary.stat().st_mtime == 2000
+    assert read(tmp_path / "second") == read(tmp_path / "first")
+
+    counts.write_text(counts.read_text(encoding="utf-8").replace("\t1\n", "\t2\n"), encoding="utf-8")
+    run("LanguageModel", *lm_input, "--order=3", "--lm=third")
+    assert read(tmp_path / "third") != read(tmp_path / "first")
+
+
+def test_counts_of_counts_are_optional(run, lm_input):
+    assert "building order 2" in run("LanguageModel", *lm_input[:2], "--order=3", "--lm=lm")
+
+
+def test_probabilities_sum_to_one():
+    vocabulary = loadVocabulary(data("vocabulary.txt"))
+    counts = loadCounts(data("mapped.counts"), vocabulary)
+    assert list(contract(ungroup(counts))) == list(counts)
+
+    builder = LanguageModelBuilder()
+    builder.setDiscountTypes([AbsoluteDiscounting])
+    builder.setVocabulary(vocabulary)
+    builder.setHighestOrder(2)
+    builder.estimateDiscounts(ast.literal_eval(read(data("raw.coc"))))
+    lm = builder.build(store(counts), Lm(2))
+    histories = [h for h in lm.nodes if len(h) == 2][:20] + [(), (vocabulary.index("zebra"),)]
+    assert len(histories) == 22
+    for history in histories:
+        assert sum(lm(history, w) for w in builder.predictedWords) == pytest.approx(1.0)
+
+
+# ---------------------------------------------------------------------------
+def test_joins():
+    a, b = [(1, "a"), (3, "b"), (5, "c"), (7, "d")], [(0, "x"), (3, "y"), (5, "z")]
+    assert list(leftJoin(a, b)) == [(1, "a", None), (3, "b", "y"), (5, "c", "z"), (7, "d", None)]
+    assert list(innerJoin(a, b)) == [(3, "b", "y"), (5, "c", "z")]
+    assert list(leftJoin(a, [])) == [(k, v, None) for k, v in a]

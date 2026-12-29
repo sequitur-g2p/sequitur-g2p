@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
 
 __author__ = "Maximilian Bisani"
+import io
 import unittest
 
-try:
-    from SparseVector import sparse, sumSparse
-except ImportError:
-    sparse = None
-    sumSparse = None
+from sequitur_g2p.SparseVector import dump, leftJoinInterpolateAndAddOneSparse, load, sparse, sumSparse
 
 TestCase = unittest.TestCase
 
 
-@unittest.skipIf(sparse is None, "SparseVector module not found")
 class SparseVectorTestCase(TestCase):
     def testEmpty(self):
         sv = sparse([])
@@ -126,6 +122,22 @@ class SparseVectorTestCase(TestCase):
         for t in [0.5, 1.0, 1.5, 2.0, 2.5]:
             sv = sparse(self.example).threshold(t)
             self.assertEqual(list(sv), sorted(filter(lambda x: x[1] >= t, self.example)))
+
+    def testFile(self):
+        f = io.BytesIO()
+        for x in [self.example, [], self.example[:1]]:
+            dump(sparse(x), f)
+        f = io.BytesIO(f.getvalue())
+        for x in [self.example, [], self.example[:1]]:
+            self.assertEqual(load(f), sparse(x))
+        self.assertRaises(ValueError, load, f)
+
+    def testLeftJoinInterpolateAndAddOne(self):
+        a, b = sparse([(2, 1.0), (5, 2.0), (9, 3.0)]), sparse([(1, 7.0), (2, 0.5), (9, 0.25)])
+        result = leftJoinInterpolateAndAddOneSparse(a, 2.0, b, 0, 42.0)
+        self.assertEqual(list(result), [(0, 42.0), (2, 2.0), (5, 2.0), (9, 3.5)])
+        self.assertEqual(list(a), [(2, 1.0), (5, 2.0), (9, 3.0)])
+        self.assertEqual(list(leftJoinInterpolateAndAddOneSparse(a, 2.0, sparse([]), 0, 1.0))[1:], list(a))
 
 
 if __name__ == "__main__":

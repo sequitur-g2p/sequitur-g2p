@@ -26,19 +26,10 @@ negligent actions or intended actions or fraudulent concealment.
 """
 
 import os
+
 import numpy
-
-from setuptools import setup, Extension
+from setuptools import Extension, setup
 from setuptools.command.build_py import build_py as _build_py
-
-VERSION = "1.0.1668.30"
-
-with open("requirements.txt") as fp:
-    required = fp.read().splitlines()
-
-
-with open("README.md", "r") as fh:
-    long_description = fh.read()
 
 
 class build_py(_build_py):
@@ -50,34 +41,33 @@ class build_py(_build_py):
 
 
 sequiturExtension = Extension(
-    "_sequitur_",
+    "sequitur_g2p._sequitur_",
     language="c++",
     define_macros=[("MULTIGRAM_SIZE", "4")],
     sources=[
-        "sequitur.i",
-        "Assertions.cc",
-        "Types.cc",
-        "Utility.cc",
-        "Graph.cc",
-        "Multigram.cc",
+        "src/sequitur_g2p/sequitur.i",
+        "src/sequitur_g2p/Assertions.cc",
+        "src/sequitur_g2p/Types.cc",
+        "src/sequitur_g2p/Utility.cc",
+        "src/sequitur_g2p/Graph.cc",
+        "src/sequitur_g2p/Multigram.cc",
     ],
     depends=[
-        "Assertions.hh",
-        "Graph.hh",
-        "Multigram.hh",
-        "MultigramGraph.hh",
-        "Multigram.hh",
-        "Obstack.hh",
-        "PriorityQueue.hh",
-        "Probability.hh",
-        "Python.hh",
-        "SequenceModel.hh",
-        "Types.hh",
-        "Utility.hh",
-        "EditDistance.cc",
-        "Estimation.cc",
-        "SequenceModel.cc",
-        "Translation.cc",
+        "src/sequitur_g2p/Assertions.hh",
+        "src/sequitur_g2p/Graph.hh",
+        "src/sequitur_g2p/Multigram.hh",
+        "src/sequitur_g2p/MultigramGraph.hh",
+        "src/sequitur_g2p/Obstack.hh",
+        "src/sequitur_g2p/PriorityQueue.hh",
+        "src/sequitur_g2p/Probability.hh",
+        "src/sequitur_g2p/Python.hh",
+        "src/sequitur_g2p/SequenceModel.hh",
+        "src/sequitur_g2p/Types.hh",
+        "src/sequitur_g2p/Utility.hh",
+        "src/sequitur_g2p/EditDistance.cc",
+        "src/sequitur_g2p/Estimation.cc",
+        "src/sequitur_g2p/SequenceModel.cc",
+        "src/sequitur_g2p/Translation.cc",
     ],
     include_dirs=[numpy.get_include()],
     extra_compile_args=[
@@ -87,72 +77,16 @@ sequiturExtension = Extension(
     ],
 )
 
-sequiturModules = [
-    "Evaluation",
-    "Minimization",
-    "SequenceModel",
-    "SequiturTool",
-    "g2p",
-    "misc",
-    "sequitur",
-    "sequitur_",
-    "symbols",
-    "tool",
-]
-
-sequiturScripts = ["g2p.py"]
-
 
 # os.system("cython -3  SparseVector.pyx")
 # sparseExtension = Extension("SparseVector", language="c", sources=["SparseVector.c"])
 # os.system('pyrexc IntTuple.pyx')
 # intTupleExtension = Extension('IntTuple', ['IntTuple.c'])
 
-lmModules = [
-    "IterMap",
-    "mGramCounts",
-    "groupedCounts",
-    "SimpleGoodTuring",
-    "LanguageModel",
-    "makeOvModel",
-]
-lmScripts = ["makeOvModel.py"]
-
 
 setup(
-    name="sequitur-g2p",
-    version=VERSION,
-    description="sequence and joint-sequence modelling tool for g2p",
-    keywords="g2p grapheme-to-phoneme sequitur grapheme phoneme",
-    long_description=long_description,
-    long_description_content_type="text/markdown",
-    author="Maximilian Bisani",
-    author_email="unknown@example.com",
-    maintainer="Jan 'Yenda' Trmal",
-    maintainer_email="jtrmal@gmail.com",
-    url="https://github.com/sequitur-g2p/sequitur-g2p",
-    project_urls={
-        "Original site": "https://www-i6.informatik.rwth-aachen.de/web/Software/g2p.html",
-        "Bug Tracker": "https://github.com/sequitur-g2p/sequitur-g2p/issues",
-    },
     cmdclass={"build_py": build_py},
-    install_requires=required,
-    py_modules=sequiturModules,
+    packages=["sequitur_g2p"],
+    package_dir={"": "src"},
     ext_modules=[sequiturExtension],
-    scripts=sequiturScripts,
-    classifiers=[
-        "Development Status :: 6 - Mature",
-        "Environment :: Console",
-        "Intended Audience :: Science/Research",
-        "Operating System :: OS Independent",
-        "Topic :: Scientific/Engineering",
-        "Programming Language :: Python",
-        "Programming Language :: Python :: 3",
-        "Programming Language :: Python :: 3.9",
-        "Programming Language :: Python :: 3.10",
-        "Programming Language :: Python :: 3.11",
-        "Programming Language :: Python :: 3.12",
-    ],
-    license="GPL-2.0-only",
-    python_requires=">=3.9.0",
 )

@@ -27,7 +27,7 @@ negligent actions or intended actions or fraudulent concealment.
 import sys
 import unittest
 
-from mGramCounts import *
+from sequitur_g2p.mGramCounts import *
 
 TestCase = unittest.TestCase
 

@@ -38,7 +38,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: pip install setuptools wheel pytest 'numpy>=2' 'swig==${{ matrix.swig }}'
       # without isolation, so that the chosen SWIG version is used
-      - run: pip install --no-build-isolation --no-deps . && pip install -r requirements.txt
+      - run: pip install --no-build-isolation .
       - run: pytest
 
   sdist:

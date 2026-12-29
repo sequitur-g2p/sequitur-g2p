@@ -28,7 +28,7 @@ negligent actions or intended actions or fraudulent concealment.
 import math
 import unittest
 
-from sequitur import *
+from sequitur_g2p.sequitur import *
 
 
 class SequenceModelTestCase(unittest.TestCase):

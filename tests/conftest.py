@@ -7,7 +7,6 @@ Call `pytest`, not `python -m pytest`: the latter puts the current directory
 on the module search path, and the sources there have no compiled extension.
 """
 
-import importlib.util
 import os
 import subprocess
 import sys
@@ -16,16 +15,10 @@ import pytest
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 
-# These need modules that are not part of the installed package.
-collect_ignore = [
-    fname
-    for fname, module in [
-        ("test_LanguageModel.py", "SparseVector"),
-        ("test_SparseVector.py", "SparseVector"),
-        ("test_mGramCounts.py", "mGramCounts"),
-    ]
-    if importlib.util.find_spec(module) is None
-]
+# The pytest command puts its own directory on the module search path. The
+# script g2p.py is installed there as well and would hide the module g2p.
+SCRIPTS = os.path.dirname(os.path.abspath(sys.argv[0]))
+sys.path[:] = [p for p in sys.path if not p or os.path.abspath(p) != SCRIPTS]
 
 
 class G2P:

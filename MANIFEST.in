@@ -1,10 +1,10 @@
-include dev-requirements.txt
-include requirements.txt
+include CHANGES
+include LICENSE
 include README.md
-include *.hh
-include *.cc
+include README
+include Makefile
+exclude MANIFEST.in
 recursive-exclude .github *
 recursive-exclude .gitignore *
-exclude MANIFEST.in
 recursive-include tests *.py *.txt README Makefile
 recursive-include tests/data *
