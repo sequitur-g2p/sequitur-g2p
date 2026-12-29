@@ -1,2 +1,15 @@
 [build-system]
-requires = ["setuptools", "wheel", "numpy>=1.14.2"]
+requires = ["setuptools", "wheel", "numpy>=1.14.2", "swig>=4.2.1"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.cibuildwheel]
+# CPython only; the free-threaded variants (cp314t etc.) do not match
+build = ["cp39-*", "cp31?-*"]
+skip = ["*-musllinux*"]
+archs = ["auto64"]
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
+test-requires = ["pytest"]
+test-command = "pytest {project}/tests"
