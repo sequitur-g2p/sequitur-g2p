@@ -27,13 +27,13 @@ negligent actions or intended actions or fraudulent concealment.
 
 import operator
 import os.path
-import pickle
 import sys
 from collections import defaultdict
 
 import numpy as num
 
 from .Evaluation import Evaluator
+from .modelio import loadModel, saveModel
 from .sequitur import (
     DefaultDiscountAdjuster,
     EagerDiscountAdjuster,
@@ -190,7 +190,7 @@ class Tool:
             model = ModelTemplate.resume(self.options.resume_from_checkpoint)
             self.sequitur = model.sequitur
         elif self.options.modelFile:
-            model = pickle.load(open(self.options.modelFile, "rb"), encoding="latin1")
+            model = loadModel(self.options.modelFile)
             self.sequitur = model.sequitur
         else:
             self.sequitur = Sequitur()
@@ -219,10 +219,7 @@ class Tool:
                 "stripped number of multigrams from %d to %d" % (oldSize, newSize),
                 file=self.log,
             )
-            f = open(self.options.newModelFile, "wb")
-            pickle.dump(model, f, pickle.HIGHEST_PROTOCOL)
-            f.close()
-            del f
+            saveModel(model, self.options.newModelFile)
 
         if self.options.shouldSelfTest:
             print(

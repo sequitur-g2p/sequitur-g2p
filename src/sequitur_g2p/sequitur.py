@@ -36,6 +36,7 @@ from . import Minimization
 from . import misc
 from . import SequenceModel
 from . import sequitur_
+from .modelio import loadModel
 from .symbols import SymbolInventory
 
 
@@ -714,7 +715,7 @@ class ModelTemplate:
             context.log.flush()
 
     def resume(cls, filename):
-        self, context = pickle.load(open(filename, "rb"), encoding="latin1")
+        self, context = loadModel(filename)
         self.run(context)
         return context.bestModel
 

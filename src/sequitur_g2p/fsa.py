@@ -29,9 +29,9 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
-import pickle
 import sys
 
+from .modelio import loadModel
 from .xmlwriter import XmlWriter
 
 
@@ -125,7 +125,7 @@ def writeAsFsa(model, xml, shouldMakeClosure=True):
 
 
 def main(options, args):
-    model = pickle.load(open(options.modelFile, "rb"), encoding=options.encoding)
+    model = loadModel(options.modelFile, encoding=options.encoding)
     with open(options.fsaFile, "wb") as out:
         writeAsFsa(model, XmlWriter(out, "UTF-8"))
 

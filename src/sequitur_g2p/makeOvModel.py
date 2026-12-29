@@ -55,7 +55,6 @@ negligent actions or intended actions or fraudulent concealment.
 """
 
 import codecs
-import pickle
 import sys
 from itertools import starmap
 from xml.etree.ElementTree import ElementTree, SubElement
@@ -64,6 +63,7 @@ ifilter = filter
 from . import mGramCounts
 from .g2p import loadBlissLexicon
 from .misc import gOpenIn, gOpenOut
+from .modelio import loadModel
 from .sequitur import Segmenter, Translator
 
 # ===========================================================================
@@ -349,13 +349,13 @@ def main(options, args):
 
     if options.subliminal_g2p:
         print("loading subliminal g2p model ...")
-        subliminalG2p = pickle.load(open(options.subliminal_g2p, "rb"))
+        subliminalG2p = loadModel(options.subliminal_g2p)
     else:
         subliminalG2p = None
 
     if options.g2pModel:
         print("loading g2p model ...")
-        model = pickle.load(open(options.g2pModel, "rb"))
+        model = loadModel(options.g2pModel)
         oldSize, newSize = model.strip()
         print("stripped number of multigrams from %d to %d" % (oldSize, newSize))
 
