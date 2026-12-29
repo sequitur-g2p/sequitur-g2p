@@ -1,5 +1,3 @@
-from __future__ import print_function
-
 __author__ = "Maximilian Bisani"
 __version__ = "$LastChangedRevision: 1691 $"
 __date__ = "$LastChangedDate: 2011-08-03 15:38:08 +0200 (Wed, 03 Aug 2011) $"
@@ -27,8 +25,9 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
-import unittest
 import math
+import unittest
+
 from sequitur import *
 
 
@@ -135,9 +134,8 @@ class EstimatorTestCase(unittest.TestCase):
             else:
                 self.assertAlmostEqual(p, 0.4)
 
+    @unittest.skip("Legacy skip: this test was already disabled with a 'return' statement in the original codebase")
     def testAbcMonoGrams(self):
-        return
-
         estm = self.makeEstimator(1.0 / 16.0)
         estm.setLengthConstraints(0, 1, 0, 1)
         estm.addSample(["a", "b", "c"], ["A", "B", "C"])
@@ -147,9 +145,8 @@ class EstimatorTestCase(unittest.TestCase):
             self.assertTrue(len(l) in range(2))
             self.assertTrue(len(r) in range(2))
 
+    @unittest.skip("Legacy skip: this test was already disabled with a 'return' statement in the original codebase")
     def testAbcDiGrams(self):
-        return
-
         estm = self.makeEstimator(1.0 / 36.0)
         estm.setLengthConstraints(0, 2, 0, 2)
         estm.addSample(["a", "b", "c"], ["A", "B", "C"])
@@ -159,9 +156,8 @@ class EstimatorTestCase(unittest.TestCase):
             self.assertTrue(len(l) in range(3))
             self.assertTrue(len(r) in range(3))
 
+    @unittest.skip("Legacy skip: this test was already disabled with a 'return' statement in the original codebase")
     def testAbcTriGrams(self):
-        return
-
         estm = self.makeEstimator(1.0 / 49.0)
         estm.setLengthConstraints(0, 3, 0, 3)
         estm.addSample(["a", "b", "c"], ["A", "B", "C"])
@@ -169,7 +165,7 @@ class EstimatorTestCase(unittest.TestCase):
             print("\n", i)
             evidence = estm.estimate()
             self.assertEqual(len(evidence), (1 + 3 + 2 + 1) ** 2)
-            evidence.sort(lambda a, b: cmp(a[-1], b[-1]))
+            evidence.sort(key=lambda a: a[-1])
             for hist, (l, r), p in evidence:
                 self.assertTrue(len(l) in range(4))
                 self.assertTrue(len(r) in range(4))

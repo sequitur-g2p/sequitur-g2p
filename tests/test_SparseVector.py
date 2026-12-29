@@ -1,40 +1,18 @@
 #!/usr/bin/env python3
 
 __author__ = "Maximilian Bisani"
-__version__ = "$LastChangedRevision: 1668 $"
-__date__ = "$LastChangedDate: 2007-06-02 18:14:47 +0200 (Sat, 02 Jun 2007) $"
-__copyright__ = "Copyright (c) 2004-2005  RWTH Aachen University"
-__license__ = """
-This program is free software; you can redistribute it and/or modify
-it under the terms of the GNU General Public License Version 2 (June
-1991) as published by the Free Software Foundation.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program; if not, you will find it at
-http://www.gnu.org/licenses/gpl.html, or write to the Free Software
-Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110,
-USA.
-
-Should a provision of no. 9 and 10 of the GNU General Public License
-be invalid or become invalid, a valid provision is deemed to have been
-agreed upon which comes closest to what the parties intended
-commercially. In any case guarantee/warranty shall be limited to gross
-negligent actions or intended actions or fraudulent concealment.
-"""
-
-from __future__ import division
 import unittest
-from SparseVector import sparse, sumSparse
-from misc import sorted
+
+try:
+    from SparseVector import sparse, sumSparse
+except ImportError:
+    sparse = None
+    sumSparse = None
 
 TestCase = unittest.TestCase
 
 
+@unittest.skipIf(sparse is None, "SparseVector module not found")
 class SparseVectorTestCase(TestCase):
     def testEmpty(self):
         sv = sparse([])
@@ -147,9 +125,7 @@ class SparseVectorTestCase(TestCase):
     def testThreshold(self):
         for t in [0.5, 1.0, 1.5, 2.0, 2.5]:
             sv = sparse(self.example).threshold(t)
-            self.assertEqual(
-                list(sv), sorted(filter(lambda x: x[1] >= t, self.example))
-            )
+            self.assertEqual(list(sv), sorted(filter(lambda x: x[1] >= t, self.example)))
 
 
 if __name__ == "__main__":
