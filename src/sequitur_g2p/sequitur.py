@@ -414,7 +414,7 @@ class DefaultDiscountAdjuster:
             previous = self.discounts[-2]
             if previous is not None and len(previous) == order + 1:
                 firstDirection = initialGuess - previous
-                if not num.sometrue(num.abs(firstDirection) > 1e-4):
+                if not num.any(num.abs(firstDirection) > 1e-4):
                     firstDirection = None
 
         directions = num.identity(order + 1, dtype=num.float64)

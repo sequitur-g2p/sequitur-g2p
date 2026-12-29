@@ -167,7 +167,7 @@ def mainTest(translator, testSample, options, output_file, encoding=None):
         resultFile = gOpenOut(options.testResult, encoding)
     else:
         resultFile = None
-    from Evaluation import Evaluator
+    from .Evaluation import Evaluator
 
     evaluator = Evaluator()
     evaluator.setSample(testSample)
