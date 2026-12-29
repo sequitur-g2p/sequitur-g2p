@@ -151,3 +151,17 @@ def test_004_apply_file_vs_stdin(tmp_path):
     
     # The bug in 004 was that --apply file.txt would clear file.txt
     assert words_file.read_text(encoding="utf-8").strip() == "\n".join(words).strip()
+
+
+def test_ramp_up_without_devel(tmp_path):
+    lexicon = os.path.join("tests", "001", "lexicon.txt")
+    models = [str(tmp_path / ("model-%d" % i)) for i in range(3)]
+    options = ["--encoding=utf-8", "--train", lexicon, "--min-iterations", "2", "--max-iterations", "5"]
+
+    result = run_g2p(options + ["--write-model", models[0]])
+    assert result.returncode == 0, result.stderr
+    for previous, current in zip(models, models[1:]):
+        result = run_g2p(options + ["--model", previous, "--ramp-up", "--write-model", current])
+        assert result.returncode == 0, result.stderr
+        assert "iteration failed" not in result.stdout
+        assert os.path.exists(current)

@@ -312,6 +312,17 @@ class TrainingContext:
             self.bestLogLik = logLik
 
 
+def extendDiscount(discount, order):
+    """
+    Extend discount to the given order by repeating the highest order value.
+    Makes a new array, because models of previous iterations refer to the old one.
+    """
+    missing = order + 1 - len(discount)
+    if missing <= 0:
+        return discount
+    return num.concatenate((discount, num.full(missing, discount[-1])))
+
+
 class StaticDiscounts:
     """
     Dummy discount adjuster, that just keeps the current discounts.
@@ -324,11 +335,7 @@ class StaticDiscounts:
         self.discount = num.array(self.discount, dtype=num.float64)
 
     def adjust(self, context, evidence, order):
-        if len(self.discount) < order + 1:
-            oldSize = len(self.discount)
-            highestOrderDiscount = self.discount[-1]
-            self.discount.resize(order + 1)
-            self.discount[oldSize:] = highestOrderDiscount
+        self.discount = extendDiscount(self.discount, order)
         print("keep discount: %s" % self.discount, file=context.log)
         return self.discount
 
@@ -345,11 +352,7 @@ class FixedDiscounts:
         return self
 
     def adjust(self, context, evidence, order):
-        if len(self.discount) < order + 1:
-            oldSize = len(self.discount)
-            highestOrderDiscount = self.discount[-1]
-            self.discount.resize(order + 1)
-            self.discount[oldSize:] = highestOrderDiscount
+        self.discount = extendDiscount(self.discount, order)
         print("fixed discount: %s" % self.discount, file=context.log)
         return self.discount
 
