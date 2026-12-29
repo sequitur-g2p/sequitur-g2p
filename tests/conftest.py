@@ -16,16 +16,15 @@ import pytest
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
 
-# These need modules that are not part of the installed package.
-collect_ignore = [
-    fname
-    for fname, module in [
-        ("test_LanguageModel.py", "SparseVector"),
-        ("test_SparseVector.py", "SparseVector"),
-        ("test_mGramCounts.py", "mGramCounts"),
-    ]
-    if importlib.util.find_spec(module) is None
-]
+# The pytest command puts its own directory on the module search path. The
+# script g2p.py is installed there as well and would hide the module g2p.
+SCRIPTS = os.path.dirname(os.path.abspath(sys.argv[0]))
+sys.path[:] = [p for p in sys.path if not p or os.path.abspath(p) != SCRIPTS]
+
+# These need the SparseVector module, which is not part of the package.
+collect_ignore = []
+if importlib.util.find_spec("SparseVector") is None:
+    collect_ignore += ["test_LanguageModel.py", "test_SparseVector.py"]
 
 
 class G2P:

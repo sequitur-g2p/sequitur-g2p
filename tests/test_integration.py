@@ -3,21 +3,17 @@ import subprocess
 import pytest
 import sys
 
+TESTS = os.path.dirname(os.path.abspath(__file__))
+ENV = dict(os.environ, PYTHONIOENCODING="utf-8")
+
 def run_g2p(args):
     # Use the current python executable to run sequitur_g2p.g2p as a module
     cmd = [sys.executable, "-m", "sequitur_g2p.g2p"] + args
-    # Ensure src is in PYTHONPATH if we are running from root without install
-    env = os.environ.copy()
-    src_path = os.path.abspath("src")
-    if "PYTHONPATH" in env:
-        env["PYTHONPATH"] = src_path + os.pathsep + env["PYTHONPATH"]
-    else:
-        env["PYTHONPATH"] = src_path
-    result = subprocess.run(cmd, capture_output=True, text=True, env=env)
+    result = subprocess.run(cmd, capture_output=True, encoding="utf-8", env=ENV)
     return result
 
 def test_001_unicode_train(tmp_path):
-    lexicon = os.path.join("tests", "001", "lexicon.txt")
+    lexicon = os.path.join(TESTS, "001", "lexicon.txt")
     model = tmp_path / "model-1"
     
     # g2p.py --encoding=utf-8 --devel 5% --train 001/lexicon.txt --write-model 001/model-1
@@ -34,7 +30,7 @@ def test_001_unicode_train(tmp_path):
     assert "iteration: 0" in result.stdout or "total:" in result.stdout
 
 def test_002_large_cmudict(tmp_path):
-    cmudict = os.path.join("tests", "002", "cmudict-0.7b")
+    cmudict = os.path.join(TESTS, "002", "cmudict-0.7b")
     if not os.path.exists(cmudict):
         pytest.skip(f"{cmudict} not found")
 
@@ -55,7 +51,7 @@ def test_002_large_cmudict(tmp_path):
     assert model.exists()
 
 def test_003_apply_variants(tmp_path):
-    lexicon = os.path.join("tests", "003", "lexicon.txt")
+    lexicon = os.path.join(TESTS, "003", "lexicon.txt")
     model = tmp_path / "model-1"
 
     # Train with more iterations to ensure it works
@@ -78,14 +74,7 @@ def test_003_apply_variants(tmp_path):
     input_str = "\n".join(words)
     # Use current python executable to run sequitur_g2p.g2p as a module
     cmd = [sys.executable, "-m", "sequitur_g2p.g2p", "--encoding=utf-8", "-V", "0.9", "--variants-number", "3", "--model", str(model), "--apply", "-"]
-    # Ensure src is in PYTHONPATH
-    env = os.environ.copy()
-    src_path = os.path.abspath("src")
-    if "PYTHONPATH" in env:
-        env["PYTHONPATH"] = src_path + os.pathsep + env["PYTHONPATH"]
-    else:
-        env["PYTHONPATH"] = src_path
-    result = subprocess.run(cmd, input=input_str, capture_output=True, text=True, env=env)
+    result = subprocess.run(cmd, input=input_str, capture_output=True, encoding="utf-8", env=ENV)
 
     assert result.returncode == 0
     # We expect some output even if conversion fails for some words
@@ -103,7 +92,7 @@ def test_003_apply_variants(tmp_path):
     assert result.returncode == 0
 
 def test_004_apply_file_vs_stdin(tmp_path):
-    lexicon = os.path.join("tests", "004", "lexicon.txt")
+    lexicon = os.path.join(TESTS, "004", "lexicon.txt")
     model = tmp_path / "model-1"
 
     # Train
@@ -127,14 +116,7 @@ def test_004_apply_file_vs_stdin(tmp_path):
     # Apply from stdin
     # Use current python executable to run sequitur_g2p.g2p as a module
     cmd = [sys.executable, "-m", "sequitur_g2p.g2p", "--encoding=utf-8", "-V", "0.9", "--variants-number", "3", "--model", str(model), "--apply", "-"]
-    # Ensure src is in PYTHONPATH
-    env = os.environ.copy()
-    src_path = os.path.abspath("src")
-    if "PYTHONPATH" in env:
-        env["PYTHONPATH"] = src_path + os.pathsep + env["PYTHONPATH"]
-    else:
-        env["PYTHONPATH"] = src_path
-    result_stdin = subprocess.run(cmd, input=words_file.read_text(encoding="utf-8"), capture_output=True, text=True, env=env)
+    result_stdin = subprocess.run(cmd, input=words_file.read_text(encoding="utf-8"), capture_output=True, encoding="utf-8", env=ENV)
     
     # Apply from file
     result_file = run_g2p([
@@ -154,7 +136,7 @@ def test_004_apply_file_vs_stdin(tmp_path):
 
 
 def test_ramp_up_without_devel(tmp_path):
-    lexicon = os.path.join("tests", "001", "lexicon.txt")
+    lexicon = os.path.join(TESTS, "001", "lexicon.txt")
     models = [str(tmp_path / ("model-%d" % i)) for i in range(3)]
     options = ["--encoding=utf-8", "--train", lexicon, "--min-iterations", "2", "--max-iterations", "5"]
 
@@ -168,7 +150,7 @@ def test_ramp_up_without_devel(tmp_path):
 
 
 def test_fixed_discount(tmp_path):
-    lexicon = os.path.join("tests", "001", "lexicon.txt")
+    lexicon = os.path.join(TESTS, "001", "lexicon.txt")
     models = [str(tmp_path / ("model-%d" % i)) for i in range(2)]
     options = ["--encoding=utf-8", "--train", lexicon, "--min-iterations", "2", "--max-iterations", "5"]
 
