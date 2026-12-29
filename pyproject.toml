@@ -38,6 +38,7 @@ dependencies = [
 
 [project.scripts]
 g2p = "sequitur_g2p.g2p:cli"
+"g2p.py" = "sequitur_g2p.g2p:cli"
 makeOvModel = "sequitur_g2p.makeOvModel:cli"
 
 [dependency-groups]
@@ -57,6 +58,19 @@ dev = [
 
 [tool.setuptools]
 packages = ["sequitur_g2p"]
+# deprecated aliases of the modules in sequitur_g2p
+py-modules = [
+    "Evaluation",
+    "Minimization",
+    "SequenceModel",
+    "SequiturTool",
+    "g2p",
+    "misc",
+    "sequitur",
+    "sequitur_",
+    "symbols",
+    "tool",
+]
 package-dir = {"" = "src"}
 
 [tool.setuptools.package-data]
