@@ -359,7 +359,7 @@ PyObject *SequenceModel::historyAsTuple(const Node *h) const {
   PyObject *result = PyTuple_New(length);
   for (; h; h = h->parent()) {
     if (h->token())
-      PyTuple_SET_ITEM(result, length - h->depth(), PyInt_FromLong(h->token()));
+      PyTuple_SET_ITEM(result, length - h->depth(), PyLong_FromLong(h->token()));
   }
   return result;
 }
@@ -485,19 +485,19 @@ void SequenceModel::set(PyObject *obj) {
     int tupleSize = PyTuple_GET_SIZE(tuple);
     for (int j = 0; j < tupleSize; ++j) {
       PyObject *tok = PyTuple_GET_ITEM(tuple, j);
-      if (!PyInt_Check(tok))
+      if (!PyLong_Check(tok))
         throw PythonException(PyExc_TypeError, "not an integer");
-      history.push_back(PyInt_AsLong(tok));
+      history.push_back(PyLong_AsLong(tok));
     }
     std::reverse(history.begin(), history.end());
     if (predicted == Py_None) {
       data->setHistory(&*history.begin(), &*history.end());
       data->addBackOffWeight(LogProbability(score));
     } else {
-      if (!PyInt_Check(predicted))
+      if (!PyLong_Check(predicted))
         throw PythonException(PyExc_TypeError, "not an integer");
       data->setHistory(&*history.begin(), &*history.end());
-      data->addProbability(PyInt_AsLong(predicted), LogProbability(score));
+      data->addProbability(PyLong_AsLong(predicted), LogProbability(score));
     }
     history.clear();
     Py_DECREF(item);

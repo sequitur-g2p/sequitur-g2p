@@ -30,17 +30,11 @@
 #include "Assertions.hh"
 #include "Multigram.hh"
 
-#if PY_MAJOR_VERSION >= 3
-  #define PyInt_Check(x) PyLong_Check(x)
-  #define PyInt_AsLong(x) PyLong_AsLong(x)
-  #define PyInt_FromLong(x) PyLong_FromLong(x)
-#endif
-
 PyObject *Multigram::asPyObject() const {
   u32 len = length();
   PyObject *result = PyTuple_New(len);
   for (u32 i = 0; i < len; ++i)
-    PyTuple_SET_ITEM(result, i, PyInt_FromLong(data_[i]));
+    PyTuple_SET_ITEM(result, i, PyLong_FromLong(data_[i]));
   return result;
 }
 
@@ -55,11 +49,11 @@ Multigram::Multigram(PyObject *obj) {
   }
   for (int i = 0; i < len; ++i) {
     PyObject *item = PySequence_Fast_GET_ITEM(seq, i);
-    if (!PyInt_Check(item)) {
+    if (!PyLong_Check(item)) {
       Py_DECREF(seq);
       throw PythonException(PyExc_TypeError, "not an integer");
     }
-    long value = PyInt_AsLong(item);
+    long value = PyLong_AsLong(item);
     if (value < 0 || value > Core::Type<Symbol>::max) {
       Py_DECREF(seq);
       throw PythonException(PyExc_ValueError, "symbol out of range");
