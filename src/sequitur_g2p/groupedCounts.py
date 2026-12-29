@@ -26,33 +26,29 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
+import gzip
 import marshal
-import os
 
-import SparseVector
-
+from . import SparseVector
 from .mGramCounts import AbstractFileStorage
 from .misc import restartable
 
 
 class StoredCounts(AbstractFileStorage):
     def write(self, seq):
-        file = os.popen("gzip -fc >%s" % self.fname, "wb")
-        for history, values in seq:
-            marshal.dump(history, file)
-            SparseVector.dump(values, file)
-        file.close()
+        with gzip.open(self.fname, "wb") as file:
+            for history, values in seq:
+                marshal.dump(history, file)
+                SparseVector.dump(values, file)
 
     def __iter__(self):
-        file = os.popen("gzip -dc %s" % self.fname, "rb")
-        while True:
-            try:
-                history = marshal.load(file)
-                values = SparseVector.load(file)
-                yield (history, values)
-            except EOFError:
-                break
-        file.close()
+        with gzip.open(self.fname, "rb") as file:
+            while True:
+                try:
+                    history = marshal.load(file)
+                except EOFError:
+                    break
+                yield history, SparseVector.load(file)
 
 
 def store(seq, big=False, filename=None):
@@ -74,7 +70,10 @@ class NonMonotonousHistoriesError(RuntimeError):
 
 def contract(seq):
     it = iter(seq)
-    (history, predicted), value = next(it)
+    try:
+        (history, predicted), value = next(it)
+    except StopIteration:
+        return
     values = [(predicted, value)]
     for (h, p), v in it:
         if h != history:

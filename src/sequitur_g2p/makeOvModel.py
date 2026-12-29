@@ -419,7 +419,7 @@ def main(options, args):
         print("creating sequence model events ...")
         with openOut(options.write_events, encoding) as f:
             for event, count in events(gOpenIn(options.text, encoding)):
-                print(repr(event), "\t", count, file=f)
+                print("%r \t%s" % (event, count), file=f)
 
     # 6. count LM events
     if options.write_counts:
@@ -436,7 +436,7 @@ def main(options, args):
             events = OovFragmentGenerator(knownWords, fragmentizer)
             fragments = events(gOpenIn(options.text, encoding))
             for event in fragments.keys():
-                print(event, "\t", " ".join(fragments[event]), file=f)
+                print("%s \t%s" % (event, " ".join(fragments[event])), file=f)
 
     # 8. dump modified LM training text
     if options.write_lm_text:

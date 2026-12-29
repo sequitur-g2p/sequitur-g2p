@@ -240,7 +240,7 @@ def gOpenIn(fname, encoding=None):
     elif os.path.splitext(fname)[1] == ".gz":
         if not os.path.isfile(fname):
             raise IOError(errno.ENOENT, "No such file: '%s'" % fname)
-        inp = gzip.open(fname, "rb")
+        return gzip.open(fname, "rt", encoding=encoding)
     else:
         inp = io.open(fname, encoding=encoding)
         return inp

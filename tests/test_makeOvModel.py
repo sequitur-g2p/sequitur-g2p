@@ -91,6 +91,20 @@ def test_counts_match_events(run, tmp_path, model_type, range_type):
     assert sum(readCounts(tmp_path / "counts").values()) == len(events)
 
 
+@pytest.mark.parametrize("range_type", ["fragments", "words"])
+def test_same_counts_as_original_version(run, tmp_path, range_type):
+    data = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "lm")
+    result = run(
+        "--lexicon", os.path.join(data, "ov-lexicon.xml"), "--text", os.path.join(data, "ov-text.gz"),
+        "--g2p", os.path.join(data, "ov-model"), "--model-type=flat-hybrid", "--range-type", range_type,
+        "--write-counts=counts",
+        defaults=False,
+    )  # fmt: skip
+    assert result.returncode == 0, result.stderr
+    with gzip.open(os.path.join(data, "flat-hybrid-%s.counts.gz" % range_type), "rt", encoding="utf-8") as f:
+        assert (tmp_path / "counts").read_text(encoding="utf-8") == f.read()
+
+
 def test_phoneme_model_needs_no_g2p_model(run, tmp_path):
     result = run(
         "--lexicon=lexicon.xml", "--text=text", "--model-type=phonemes", "--order=1",

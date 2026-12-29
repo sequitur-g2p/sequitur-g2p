@@ -163,38 +163,29 @@ aggregate = restartable(aggregate)
 def leftJoin(seqA, seqB):
     seqA = assertIsSortedAndConsolidated(seqA)
     seqB = assertIsSortedAndConsolidated(seqB)
-    aIter = iter(seqA)
     bIter = iter(seqB)
-
-    bKey = None
-    try:
-        for aKey, aValue in aIter:
-            while aKey > bKey:
-                bKey, bValue = next(bIter)
-            if aKey == bKey:
-                yield aKey, aValue, bValue
-            else:
-                yield aKey, aValue, None
-    except StopIteration:
-        for aKey, aValue in aIter:
+    b = next(bIter, None)
+    for aKey, aValue in seqA:
+        while b is not None and b[0] < aKey:
+            b = next(bIter, None)
+        if b is not None and b[0] == aKey:
+            yield aKey, aValue, b[1]
+        else:
             yield aKey, aValue, None
 
 
 def innerJoin(seqA, seqB):
-    seqA = assertIsSortedAndConsolidated(seqB)
-    seqB = assertIsSortedAndConsolidated(seqA)
-    aIter = iter(seqA)
+    seqA = assertIsSortedAndConsolidated(seqA)
+    seqB = assertIsSortedAndConsolidated(seqB)
     bIter = iter(seqB)
-
-    bKey = None
-    for aKey, aValue in aIter:
-        while aKey > bKey:
-            try:
-                bKey, bValue = next(bIter)
-            except StopIteration:
-                return
-        if aKey == bKey:
-            yield aKey, aValue, bValue
+    b = next(bIter, None)
+    for aKey, aValue in seqA:
+        while b is not None and b[0] < aKey:
+            b = next(bIter, None)
+        if b is None:
+            return
+        if b[0] == aKey:
+            yield aKey, aValue, b[1]
 
 
 def outerJoin(seqA, seqB):

@@ -46,8 +46,6 @@ import sys
 import tempfile
 from heapq import heappop, heappush, heapreplace
 
-from . import misc
-
 # ===========================================================================
 from .IterMap import (
     assertIsConsolidated,
@@ -56,7 +54,7 @@ from .IterMap import (
     consolidate,
     mergeSort,
 )
-from .misc import gOpenIn, gOpenOut
+from .misc import gOpenIn, openOut
 
 
 class Storage(object):
@@ -151,7 +149,7 @@ class ListStorage(Storage):
     def consolidate(self):
         if not self.isConsolidated:
             self.sort()
-            self.items = consolidate(self.items)
+            self.items = list(consolidate(self.items))
         self.isConsolidated = True
 
     def iter(self, sorted=False, consolidated=False):
@@ -319,6 +317,7 @@ class BiHeapMultifileStorage(AbstractMultifileStorage):
     def __del__(self):
         if self.currentFile:
             self.currentFile.close()
+        super(BiHeapMultifileStorage, self).__del__()
 
     def setMemoryLimit(self, limit):
         self.inMemoryLimit = limit
@@ -399,11 +398,12 @@ class TextStorage(Storage, AbstractFileStorage):
     isMutable = False
     isConsolidated = True
 
-    def __init__(self, fname=None, inputConversion=None, outputConversion=None):
+    def __init__(self, fname=None, inputConversion=None, outputConversion=None, encoding=None):
         super(TextStorage, self).__init__(fname)
         self.inputConversion = inputConversion
         self.outputConversion = outputConversion
         self.value = int
+        self.encoding = encoding
 
     def write(cls, file, counts, conv=None):
         it = counts.iter(consolidated=True, sorted=True)
@@ -416,12 +416,11 @@ class TextStorage(Storage, AbstractFileStorage):
     write = classmethod(write)
 
     def set(self, other):
-        file = gOpenOut(self.fname)
-        self.write(file, other, self.outputConversion)
-        file.close()
+        with openOut(self.fname, self.encoding) as file:
+            self.write(file, other, self.outputConversion)
 
     def iter(self, sorted=True, consolidated=True):
-        for line in gOpenIn(self.fname):
+        for line in gOpenIn(self.fname, self.encoding):
             fields = line.split()
             mGram = fields[-2::-1]
             if self.inputConversion is not None:
@@ -511,7 +510,7 @@ class MapUnknownsFilter(object):
 
     def __iter__(self):
         if self.store is None:
-            self.store = MGramCounts(DictStorage)
+            self.store = DictStorage()
             self.store.addIter(self.rawIter())
         return self.store.iter(sorted=True, consolidated=True)
 
@@ -638,10 +637,10 @@ class ClosedVocablary(Vocabulary):
         self.unknownIndex = self.dir[self.unknownSymbol]
 
 
-def loadVocabulary(fname):
+def loadVocabulary(fname, encoding=None):
     vocabulary = ClosedVocablary()
     vocabulary.add(["<s>", "</s>"])
-    vocabulary.add([line.strip() for line in gOpenIn(fname)], soft=True)
+    vocabulary.add([line.strip() for line in gOpenIn(fname, encoding)], soft=True)
     vocabulary.sort()
     return vocabulary
 
@@ -664,23 +663,22 @@ def createStorage(options):
 
 def main(options, args):
     if options.vocabulary:
-        vocabulary = loadVocabulary(options.vocabulary)
+        vocabulary = loadVocabulary(options.vocabulary, options.encoding)
     else:
         vocabulary = OpenVocabulary()
 
     if options.text:
-        text = misc.gOpenIn(options.text)
-        sentences = itertools.imap(str.split, text)
-        sentences = itertools.imap(lambda s: map(vocabulary.map, s), sentences)
+        text = gOpenIn(options.text, options.encoding)
+        sentences = (map(vocabulary.map, line.split()) for line in text)
         grams = mGramsChainCount(sentences, options.order - 1)
         counts = createStorage(options)
         counts.addIter(grams)
     elif options.read:
         if len(options.read) > 1:
             counts = createStorage(options)
-            counts.addIter(consolidate(mergeSort([TextStorage(fname) for fname in options.read])))
+            counts.addIter(consolidate(mergeSort([TextStorage(fname, encoding=options.encoding) for fname in options.read])))
         else:
-            counts = TextStorage(options.read[0])
+            counts = TextStorage(options.read[0], encoding=options.encoding)
     else:
         print("no counts", file=sys.stderr)
         return
@@ -688,29 +686,35 @@ def main(options, args):
     if options.map_oov:
         if not options.vocabulary:
             print("you need to specify a vocabulary", file=sys.stderr)
+            return 1
         filt = MapUnknownsFilter(counts, vocabulary.list, vocabulary.unknownSymbol)
         mappedCounts = createStorage(options)
         mappedCounts.addIter(filt.rawIter())
         counts = mappedCounts
 
     if options.write:
-        countFile = misc.gOpenOut(options.write)
-        TextStorage.write(countFile, counts)
+        with openOut(options.write, options.encoding) as countFile:
+            TextStorage.write(countFile, counts)
 
     if options.counts_of_counts:
-        coc = [countsOfCounts(mGramReduceToOrder(counts, order)) for order in range(options.order)]
+        coc = [
+            countsOfCounts(mGramReduceToOrder(counts.iter(sorted=True, consolidated=True), order))
+            for order in range(options.order)
+        ]
         import pprint
 
-        pprint.pprint(coc, misc.gOpenOut(options.counts_of_counts))
+        with openOut(options.counts_of_counts) as f:
+            pprint.pprint(coc, f)
 
 
-if __name__ == "__main__":
+def cli():
     import optparse
 
-    import tool
+    from . import tool
 
     options = optparse.OptionParser()
     tool.addOptions(options)
+    options.add_option("-e", "--encoding", default="UTF-8")
     options.add_option("-t", "--text")
     options.add_option("-r", "--read", action="append")
     options.add_option("-v", "--vocabulary")
@@ -724,3 +728,7 @@ if __name__ == "__main__":
 
     options, args = options.parse_args()
     tool.run(main, options, args)
+
+
+if __name__ == "__main__":
+    cli()

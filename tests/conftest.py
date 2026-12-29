@@ -7,7 +7,6 @@ Call `pytest`, not `python -m pytest`: the latter puts the current directory
 on the module search path, and the sources there have no compiled extension.
 """
 
-import importlib.util
 import os
 import subprocess
 import sys
@@ -20,11 +19,6 @@ TESTS = os.path.dirname(os.path.abspath(__file__))
 # script g2p.py is installed there as well and would hide the module g2p.
 SCRIPTS = os.path.dirname(os.path.abspath(sys.argv[0]))
 sys.path[:] = [p for p in sys.path if not p or os.path.abspath(p) != SCRIPTS]
-
-# These need the SparseVector module, which is not part of the package.
-collect_ignore = []
-if importlib.util.find_spec("SparseVector") is None:
-    collect_ignore += ["test_LanguageModel.py", "test_SparseVector.py"]
 
 
 class G2P:
