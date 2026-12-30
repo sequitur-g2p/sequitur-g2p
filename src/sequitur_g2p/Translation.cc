@@ -65,6 +65,7 @@ class Translator {
   public:
     Translator() :
       inventory_(0), sequenceModel_(0),
+      minLeftLen_(Multigram::maximumLength), maxLeftLen_(0),
       stackLimit_(2147483647), stackUsage_(0)
   {}
 
@@ -470,6 +471,7 @@ goalStateReached:
         NBestContext *context,
         std::vector<MultigramIndex> &result)
     {
+      require(sequenceModel_);
       std::shared_ptr<Trace> next = context->next();
       result.clear();
       if (!next) throw std::runtime_error("no further translations");

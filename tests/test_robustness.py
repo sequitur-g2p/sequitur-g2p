@@ -166,6 +166,13 @@ def test_translator_works_after_a_failure(translator):
         assert translator(good) == expected
 
 
+def test_translator_without_inventory(loaded):
+    translator = sequitur_.Translator()
+    translator.setSequenceModel(loaded.sequenceModel)
+    with pytest.raises(RuntimeError):
+        translator([1, 2, 3])
+
+
 def test_viterbi_with_impossible_multigrams(loaded):
     "Without a development set the back-off weight can be zero."
     model = sequitur.SequenceModel.SequenceModel()
@@ -195,6 +202,35 @@ def makeGraph(model):
     builder.addSizeTemplate(1, 1)
     builder.setSequenceModel(model.sequitur.inventory, model.sequenceModel)
     return builder.create([1], [1])
+
+
+def test_none_is_not_accepted_as_object(loaded):
+    graph = makeGraph(loaded)
+    evidence = sequitur_.EvidenceStore()
+    for function, args in [
+        (sequitur_.Translator().setSequenceModel, (None,)),
+        (sequitur_.Translator().nBestNext, (None,)),
+        (sequitur_.Accumulator().logLik, (None,)),
+        (sequitur_.EstimationGraphBuilder().setSequenceModel, (None, loaded.sequenceModel)),
+        (evidence.setSequenceModel, (None,)),
+    ]:
+        with pytest.raises(TypeError, match="must not be None"):
+            function(*args)
+    for accumulator in (sequitur_.Accumulator, sequitur_.ViterbiAccumulator, sequitur_.OneForAllAccumulator):
+        with pytest.raises(RuntimeError):  # no target set
+            accumulator().accumulate(graph, 1.0)
+    # no model set
+    translator = sequitur.Translator(loaded)
+    for function, args in [
+        (sequitur_.EstimationGraphBuilder().create, ([1], [1])),
+        (sequitur_.EstimationGraphBuilder().update, (graph,)),
+        (sequitur_.EvidenceStore().makeSequenceModelEstimator, ()),
+        (sequitur_.Translator().nBestNext, (translator.nBestInit("и"),)),
+    ]:
+        with pytest.raises(RuntimeError):
+            function(*args)
+    with pytest.raises(AttributeError):  # an empty graph would be useless
+        sequitur_.EstimationGraph()
 
 
 def test_invalid_history(loaded):

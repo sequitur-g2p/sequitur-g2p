@@ -57,6 +57,13 @@ namespace AssertionsPrivate {
 }
 
 #ifdef SWIGPYTHON
+// SWIG converts None to a null pointer, but nothing here accepts one
+%typemap(check) SWIGTYPE * {
+    if (!$1) {
+        PyErr_SetString(PyExc_TypeError, "argument $argnum of $symname must not be None");
+        SWIG_fail;
+    }
+}
 %typemap(in) FILE* {
     if (!PyFile_Check($input)) {
         PyErr_SetString(PyExc_TypeError,"not a file");
@@ -242,6 +249,9 @@ public:
 %{
 #include "Estimation.cc"
 %}
+
+// only made by EstimationGraphBuilder
+%nodefaultctor EstimationGraph;
 
 class EstimationGraph {
 public:
