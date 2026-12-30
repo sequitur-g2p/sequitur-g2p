@@ -260,7 +260,6 @@ void SequenceModel::Internal::buildNode(Node::Index ni) {
 }
 
 SequenceModel::SequenceModel() {
-  internal_ = 0;
   root_ = 0;
   initialize(0, 0);
   sentenceBegin_ = sentenceEnd_ = 0;
@@ -279,8 +278,7 @@ void SequenceModel::initialize(InitItem *begin, InitItem *end) {
   // keep the old state until nothing can fail anymore
   std::unique_ptr<Internal> internal(new Internal(nNodes, nWordProbabilities));
   root_ = internal->build(begin, end);
-  delete internal_;
-  internal_ = internal.release();
+  internal_ = std::move(internal);
 }
 
 size_t SequenceModel::memoryUsed() const {
@@ -293,9 +291,8 @@ size_t SequenceModel::memoryUsed() const {
 // ===========================================================================
 // sequence model interface
 
-SequenceModel::~SequenceModel() {
-  delete internal_;
-}
+// not in the header, where Internal is not known
+SequenceModel::~SequenceModel() {}
 
 SequenceModel::History SequenceModel::initial() const {
   const Node *n = root_->findChild(sentenceBegin_);
