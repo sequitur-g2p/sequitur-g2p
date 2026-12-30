@@ -327,7 +327,10 @@ def main(options, args):
     # )
 
     if options.fakeTranslator:
-        translator = MemoryTranslator(loadSample(options.fakeTranslator))
+        sample = loadSample(options.fakeTranslator)
+        if options.shouldTranspose:
+            sample = SequiturTool.transposeSample(sample)
+        translator = MemoryTranslator(sample)
         status = 0
     else:
         trainer = SequiturTool.Tool(options, loadSample, log_stdout, loadTestSample)
@@ -441,6 +444,9 @@ def cli():
     args = [arg for arg in args if arg]  # scripts may pass empty variables
     if args:
         optparser.error("unexpected argument: %r (words to convert are given with --apply FILE)" % args[0])
+
+    if options.fakeTranslator and options.applySample and (options.variants_mass or options.variants_number):
+        optparser.error("--variants-mass and --variants-number need a model, they do not work with --fake")
 
     if options.fakeTranslator:
         samples = [options.fakeTranslator, options.testSample]
