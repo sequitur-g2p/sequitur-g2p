@@ -105,6 +105,19 @@ def test_model_can_be_written_to_a_pipe(g2p, lexicon):
     assert "total: 23 strings" in g2p.check("--model", "model", "--test", lexicon)
 
 
+@pytest.mark.parametrize("devel", [True, False])
+@pytest.mark.parametrize("minIterations", [0, 1, 2])
+def test_training_with_few_minimum_iterations(g2p, lexicon, devel, minIterations):
+    args = ["--train", lexicon, "-I", 4, "--write-model", "model"] + ["--devel", lexicon] * devel
+    result = g2p(*args, "-i", minIterations)
+    assert result.returncode == 0, result.stderr
+    assert "RuntimeWarning" not in result.stderr
+    assert "nan" not in result.stdout
+    # the likelihood still grows a lot
+    assert "iteration: 3" in result.stdout
+    assert "iteration converged" not in result.stdout
+
+
 def test_apply_from_file_and_stdin(g2p, model, entries, expected):
     words = "".join(word + "\n" for word, phonemes in entries)
     with open(g2p.path("words.txt"), "w", encoding="utf-8", newline="\n") as f:

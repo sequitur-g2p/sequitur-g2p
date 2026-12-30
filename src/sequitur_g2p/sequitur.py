@@ -655,8 +655,9 @@ class ModelTemplate(Pickled):
                 crit = context.logLikDevel
             else:
                 crit = context.logLikTrain
+            isFirst = len(crit) < 2  # a single value cannot show a trend
             crit = [-ll for ll in crit[-self.convergenceWindow :]]
-            if not Minimization.hasSignificantDecrease(crit):
+            if not isFirst and not Minimization.hasSignificantDecrease(crit):
                 print("iteration converged.", file=context.log)
                 shouldStop = True
 
