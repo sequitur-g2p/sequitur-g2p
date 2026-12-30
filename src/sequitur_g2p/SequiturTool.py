@@ -231,7 +231,7 @@ class Tool:
                 print("error: training was not completed, no model was written", file=sys.stderr)
             if self.trainingFailed or self.options.trainSample:
                 return
-            raise UsageError
+            raise UsageError("there is no model, use --model or --train")
 
         #       model.sequenceModel.showMostProbable(sys.stdout, model.sequitur.symbol, limit=250)
 
