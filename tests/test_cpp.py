@@ -9,7 +9,7 @@ import pytest
 
 TESTS = Path(__file__).parent / "cpp"
 SOURCES = Path(__file__).parent.parent / "src" / "sequitur_g2p"
-LIBRARY = [SOURCES / name for name in ("Assertions.cc", "Types.cc", "Utility.cc")]
+LIBRARY = [SOURCES / "Assertions.cc"]
 
 compiler = shutil.which(os.environ.get("CXX", "c++")) or shutil.which("g++")
 

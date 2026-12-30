@@ -54,7 +54,7 @@ Multigram::Multigram(PyObject *obj) {
       throw PythonException(PyExc_TypeError, "not an integer");
     }
     long value = PyLong_AsLong(item);
-    if (value < 0 || value > Core::Type<Symbol>::max) {
+    if (value < 0 || value > Stl::Type<Symbol>::max) {
       Py_DECREF(seq);
       throw PythonException(PyExc_ValueError, "symbol out of range");
     }

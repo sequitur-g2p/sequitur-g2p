@@ -50,7 +50,7 @@ using std::tr1::unordered_map;
 #include "SequenceModel.hh"
 #include "StlPriorityQueue.hh"
 #include "StlTracedPriorityQueue.hh"
-#include "Utility.hh"
+#include "StlUtility.hh"
 
 class Translator {
   private:
@@ -238,7 +238,7 @@ class Translator {
         for (int le = lb + (int)minLeftLen_;
                  le <= lb + (int)maxLeftLen_ && le <= (int)left.size(); ++le) {
           Multigram lmg(left.data() + lb, left.data() + le);
-          for (Core::tie(mi, mi_end) = leftMap_.equal_range(lmg); mi != mi_end; ++mi) {
+          for (Stl::tie(mi, mi_end) = leftMap_.equal_range(lmg); mi != mi_end; ++mi) {
             next.q = mi->second;
             next.state.pos = le;
             next.state.history = sequenceModel_->advanced(current.state.history, next.q);
@@ -431,7 +431,7 @@ goalStateReached:
         for (int le = lb + (int)minLeftLen_;
                  le <= lb +(int) maxLeftLen_ && le <= (int)left.size(); ++le) {
           Multigram lmg(left.data() + lb, left.data() + le);
-          for (Core::tie(mi, mi_end) = leftMap_.equal_range(lmg); mi != mi_end; ++mi) {
+          for (Stl::tie(mi, mi_end) = leftMap_.equal_range(lmg); mi != mi_end; ++mi) {
             SequenceModel::Token q = mi->second;
             next.state.pos = le;
             next.state.history = sequenceModel_->advanced(current.state.history, q);
