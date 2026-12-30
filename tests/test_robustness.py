@@ -473,7 +473,6 @@ def test_resuming_a_checkpoint_of_an_older_version(tmp_path, lexicon, monkeypatc
 
 def test_self_test_without_training(g2p, released_model, lexicon):
     assert "string errors" in g2p.check("--model", released_model, "--devel", lexicon, "--self-test")
-    assert "without --devel" in g2p.check("--model", released_model, "--self-test")
 
 
 # ---------------------------------------------------------------------------

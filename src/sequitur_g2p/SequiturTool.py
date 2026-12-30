@@ -108,6 +108,7 @@ class Tool:
         self.log = log
         self.develSample = []
         self.trainingFailed = False
+        self.selfTestFailed = False
 
     def loadSamples(self):
         self.trainSample = self.loadSample(self.options.trainSample)
@@ -196,6 +197,13 @@ class Tool:
         return estimationContext.bestModel
 
     def procureModel(self):
+        if self.options.shouldSelfTest:
+            # better now than after the training
+            if not self.options.develSample:
+                raise UsageError("cannot do --self-test without --devel sample")
+            if self.options.develSample.endswith("%") and not self.options.trainSample:
+                raise UsageError("cannot do --self-test, --devel N% needs --train")
+
         if self.options.newModelFile:
             try:
                 checkWritable(self.options.newModelFile)  # better now than after the training
@@ -261,11 +269,13 @@ class Tool:
                 file=self.log,
             )
             if not self.develSample:
-                print("error: cannot do --self-test without --devel sample", file=self.log)
+                self.selfTestFailed = True
+                print("error: cannot do --self-test, the devel sample is empty", file=sys.stderr)
             else:
                 translator = Translator(model)
                 evaluator = Evaluator()
-                evaluator.setSample(self.develSample)
+                sample = transposeSample(self.develSample) if self.options.shouldTranspose else self.develSample
+                evaluator.setSample(sample)
                 evaluator.verboseLog = self.log
                 result = evaluator.evaluate(translator)
                 print(result, file=self.log)

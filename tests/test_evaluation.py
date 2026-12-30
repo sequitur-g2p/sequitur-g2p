@@ -1,6 +1,8 @@
 """
-Evaluating a model: --test and --test-segmental
+Evaluating a model: --test, --test-segmental and --self-test
 """
+
+import os
 
 import pytest
 
@@ -82,3 +84,55 @@ def test_segmental_with_an_unknown_word(g2p, model):
     write(g2p, "sample", "?? a . b\n")
     output = g2p.check("--model", model, "--test", "sample", "--test-segmental")
     assert "translation failed:      1 (100.00%) strings, 2 (100.00%) symbols" in output
+
+
+def results(output):
+    "the summaries, without the name in the first line"
+    return [part.split("\n    \n")[0] for part in output.split("    total: ")[1:]]
+
+
+@pytest.mark.parametrize("training", [True, False])
+@pytest.mark.parametrize("transpose", [[], ["--transpose"]])
+def test_self_test_is_the_same_as_test(g2p, model, lexicon, training, transpose):
+    options = ["--train", lexicon, "-i", 1, "-I", 3] if training else ["--model", model]
+    output = g2p.check(*options, *transpose, "--devel", lexicon, "--self-test", "--test", lexicon)
+    selfTest, test = results(output)
+    assert "string errors" in test
+    assert selfTest == test
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["--train", "lexicon"],
+        ["--model", "model"],
+        ["--model", "model", "--devel", "5%"],
+        ["--resume-from-checkpoint", "model", "--devel", "5%"],
+    ],
+)
+def test_self_test_without_a_devel_sample(g2p, model, lexicon, options):
+    options = [{"lexicon": lexicon, "model": model}.get(option, option) for option in options]
+    result = g2p(*options, "--self-test", "--write-model", "new")
+    assert result.returncode == 1
+    assert result.stderr.startswith("error: cannot do --self-test")
+    assert "iteration" not in result.stdout
+    assert not os.path.exists(g2p.path("new"))
+
+
+@pytest.mark.parametrize("devel", ["empty", "0%"])
+def test_self_test_with_an_empty_devel_sample(g2p, lexicon, devel):
+    write(g2p, "empty", "")
+    options = ["--train", lexicon, "-i", 1, "-I", 3, "--devel", devel, "--write-model", "new"]
+    result = g2p(*options, "--self-test", "--word", "a")
+    assert result.returncode == 1
+    assert "error: cannot do --self-test, the devel sample is empty" in result.stderr
+    # everything else is still done
+    assert os.path.exists(g2p.path("new"))
+    assert "\na\t" in result.stdout or "failed to convert" in result.stderr
+
+
+def test_self_test_of_a_model_with_an_empty_devel_sample(g2p, model):
+    write(g2p, "empty", "")
+    result = g2p("--model", model, "--devel", "empty", "--self-test")
+    assert result.returncode == 1
+    assert "the devel sample is empty" in result.stderr
