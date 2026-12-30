@@ -108,6 +108,20 @@ namespace AssertionsPrivate {
 #include "Multigram.hh"
 %}
 
+%{
+/** Convert without letting a C++ exception escape from the typemap. */
+static bool multigramFromPython(PyObject *obj, Multigram &result) {
+    try {
+        result = Multigram(obj);
+        return true;
+    } catch (ExistingPythonException) {
+    } catch (PythonException &e) {
+        PyErr_SetString(e.type_, e.message_);
+    }
+    return false;
+}
+%}
+
 #ifdef SWIGPYTHON
 %typemap(in) Sequence {
     PyObject *seq = PySequence_Fast($input, "not a sequence");
@@ -133,17 +147,16 @@ namespace AssertionsPrivate {
 }
 
 %typemap(in) Multigram {
-    $1 = Multigram($input);
+    if (!multigramFromPython($input, $1)) SWIG_fail;
 }
 
 %typemap(in) JointMultigram {
-    PyObject *left, *right;
-    if (!PyArg_ParseTuple($input, "OO", &left, &right)) {
+    if (!PyTuple_Check($input) || PyTuple_GET_SIZE($input) != 2) {
         PyErr_SetString(PyExc_TypeError,"not a tuple of size 2");
         SWIG_fail;
     }
-    $1.left  = Multigram(left);
-    $1.right = Multigram(right);
+    if (!multigramFromPython(PyTuple_GET_ITEM($input, 0), $1.left)) SWIG_fail;
+    if (!multigramFromPython(PyTuple_GET_ITEM($input, 1), $1.right)) SWIG_fail;
 }
 %typemap(out) JointMultigram {
     $result = Py_BuildValue(
@@ -175,7 +188,7 @@ public:
 %typemap(in) Probability {
     PyObject *pp = PyNumber_Float($input);
     if (pp == NULL) SWIG_fail;
-    $1 = Probability(PyFloat_AsDouble($input));
+    $1 = Probability(PyFloat_AsDouble(pp));
     Py_DECREF(pp);
 }
 
@@ -184,7 +197,11 @@ public:
 }
 %typemap(in) SequenceModel::History {
     void *ptr = PyLong_AsVoidPtr($input);
-    if (ptr == NULL) SWIG_fail;
+    if (ptr == NULL) {
+        if (!PyErr_Occurred())
+            PyErr_SetString(PyExc_ValueError, "invalid history");
+        SWIG_fail;
+    }
     $1 = reinterpret_cast<SequenceModel::History>(ptr);
 }
 #endif  // SWIGPYTHON
