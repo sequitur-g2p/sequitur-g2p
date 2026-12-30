@@ -118,7 +118,7 @@ class Tool:
             # programs with their own options may not know the seed
             seed = getattr(self.options, "seed", DEFAULT_SEED)
             self.trainSample, self.develSample = partition_sample(self.trainSample, portion, seed)
-            print("devel sample: %s of the training data, seed %d" % (self.options.develSample, seed), file=self.log)
+            print("devel sample: %s of the training data, seed %s" % (self.options.develSample, seed), file=self.log)
         else:
             self.develSample = self.loadSample(self.options.develSample)
         print(
