@@ -7,6 +7,7 @@ import importlib
 import io
 import os
 import pickle
+import random
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -538,6 +539,39 @@ def test_longest_possible_history():
     for i in range(3):
         history = model.advanced(history, 1)
     assert model.historyAsTuple(history) == (1, 1, 1)
+
+
+def test_advanced_finds_the_longest_known_history():
+    rng = random.Random(1)
+    sequences = [tuple(rng.choice((1, 2, 3)) for _ in range(length)) for length in (1, 2, 5, 15, 16, 17, 100)]
+    histories = {sequence[:i] for sequence in sequences for i in range(len(sequence) + 1)}
+    known = {history[i:] for history in histories for i in range(len(history) + 1)}
+    model = sequitur_.SequenceModel()
+    model.set([(history, None, 1.0) for history in sorted(histories)])
+
+    def check(history, expected, token):
+        history = model.advanced(history, token)
+        expected += (token,)
+        while expected not in known:
+            expected = expected[1:]
+        assert model.historyAsTuple(history) == expected
+        return history, expected
+
+    # following a sequence leads to long histories, and other tokens back to short ones
+    for sequence in sequences * 2:
+        history, expected = model.initial(), ()
+        for token in sequence:
+            for other in 1, 2, 3, 4:
+                check(history, expected, other)
+            history, expected = check(history, expected, token)
+        assert expected == sequence
+    # different histories of the same length directly after each other
+    states = [(model.initial(), ())]
+    for _ in range(4):
+        states = [check(history, expected, token) for history, expected in states for token in (1, 2, 3)]
+        for token in 1, 2, 3:
+            for history, expected in states:
+                check(history, expected, token)
 
 
 def test_align():

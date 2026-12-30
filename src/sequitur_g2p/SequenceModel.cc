@@ -303,7 +303,9 @@ SequenceModel::History SequenceModel::initial() const {
 
 SequenceModel::History SequenceModel::advanced(const Node *old, Token w) const {
   require_(old);
-  Token *hist = new Token[old->depth() + 1];
+  // most recent token first; allocating new memory every time is slow
+  static thread_local std::vector<Token> hist;
+  hist.resize(old->depth() + 1);
 
   for (const Node *n = old; n; n = n->parent())
     hist[n->depth()] = n->token();
@@ -317,8 +319,6 @@ SequenceModel::History SequenceModel::advanced(const Node *old, Token w) const {
     result = n;
   }
   ensure(result);
-
-  delete[] hist;
   return result;
 }
 
