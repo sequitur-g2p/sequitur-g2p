@@ -49,6 +49,7 @@ using std::tr1::unordered_map;
 #include "PriorityQueue.hh"
 #include "Probability.hh"
 #include "SequenceModel.hh"
+#include "StlPriorityQueue.hh"
 #include "Utility.hh"
 
 class Translator {
@@ -300,7 +301,7 @@ goalStateReached:
         };
       };
 
-      typedef Core::PriorityQueue<Hyp, Hyp::PriorityFunction> Open;
+      typedef Stl::PriorityQueue<Hyp, Hyp::PriorityFunction> Open;
       Open open_;
 
       NBestContext(u32 stackLimit) :
