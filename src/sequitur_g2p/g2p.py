@@ -365,7 +365,7 @@ def cli():
     from . import tool
 
     optparser = optparse.OptionParser(
-        usage="%prog [OPTION]... FILE...\n" + str(__doc__),
+        usage="%prog [OPTION]...\n" + str(__doc__),
         version="%prog " + __version__,
     )
     tool.addOptions(optparser)
@@ -438,6 +438,9 @@ def cli():
     )
 
     options, args = optparser.parse_args()
+    args = [arg for arg in args if arg]  # scripts may pass empty variables
+    if args:
+        optparser.error("unexpected argument: %r (words to convert are given with --apply FILE)" % args[0])
 
     if options.fakeTranslator:
         samples = [options.fakeTranslator, options.testSample]

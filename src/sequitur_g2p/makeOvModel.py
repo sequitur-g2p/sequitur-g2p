@@ -486,7 +486,7 @@ def checkOptions(optparser, options):
 def cli():
     import optparse
 
-    optparser = optparse.OptionParser(usage="%prog [OPTION]... FILE...\n" + __doc__, version="%prog " + __version__)
+    optparser = optparse.OptionParser(usage="%prog [OPTION]...\n" + __doc__, version="%prog " + __version__)
     optparser.add_option(
         "-e",
         "--encoding",
@@ -548,6 +548,9 @@ def cli():
     )
     optparser.add_option("--write-counts", help="write new LM counts to FILE", metavar="FILE")
     options, args = optparser.parse_args()
+    args = [arg for arg in args if arg]  # scripts may pass empty variables
+    if args:
+        optparser.error("unexpected argument: %r" % args[0])
 
     checkOptions(optparser, options)
 
