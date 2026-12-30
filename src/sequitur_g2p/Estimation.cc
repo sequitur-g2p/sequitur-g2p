@@ -273,6 +273,7 @@ class Accumulator {
   }
 
   LogProbability accumulate(EstimationGraph *eg, LogProbability weight) {
+    require(target_);
     forw_.sync(&eg->graph_); forward(eg);
     bckw_.sync(&eg->graph_); backward(eg);
 #if 1 // DEBUG
@@ -354,6 +355,7 @@ class ViterbiAccumulator {
   }
 
   LogProbability accumulate(EstimationGraph *eg, LogProbability weight) {
+    require(target_);
     forw_.sync(&eg->graph_); back_.sync(&eg->graph_); forward(eg);
 
     for (Graph::NodeId n = eg->final_; n != eg->initial_;) {
@@ -394,6 +396,7 @@ class OneForAllAccumulator {
   }
 
   void accumulate(EstimationGraph *eg, LogProbability weight) {
+    require(target_);
     for (Graph::EdgeId e = eg->graph_.edgesBegin(); e != eg->graph_.edgesEnd(); ++e) {
       target_->accumulate(eg->histories_[eg->graph_.source(e)], eg->token_[e], weight);
     }
@@ -583,6 +586,8 @@ class EstimationGraphBuilder :
   {}
 
     void build(EstimationGraph *eg, const Sequence &left, const Sequence &right) {
+      require(inventory_);
+      require(sequenceModel_);
       left_   = left;
       right_  = right;
       target_ = eg;
@@ -630,6 +635,7 @@ class EstimationGraphBuilder :
     }
 
     void update(EstimationGraph *eg) {
+      require(sequenceModel_);
       eg->updateHistories(sequenceModel_);
       eg->updateProbabilities(sequenceModel_);
     }
