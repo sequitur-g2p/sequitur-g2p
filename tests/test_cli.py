@@ -1,7 +1,10 @@
 "End-to-end tests of the command line tool, as described in README.md."
 
+import itertools
 import os
 import re
+import subprocess
+import sys
 
 import pytest
 
@@ -48,6 +51,43 @@ def test_apply_from_file_and_stdin(g2p, model, entries, expected):
     # there once was a bug that emptied the input file
     with open(g2p.path("words.txt"), encoding="utf-8", newline="") as f:
         assert f.read() == words
+
+
+@pytest.mark.skipif(not os.path.exists("/dev/stdin"), reason="needs /dev/stdin")
+def test_samples_from_a_pipe(g2p, model, lexicon):
+    "Files must not be opened twice.  The beginning was lost then."
+    entries = "".join("%s a b c d\n" % word for word in map("".join, itertools.product("xyz", repeat=8)))
+    output = g2p.check("--train", "/dev/stdin", "-i", 0, "-I", 2, input=entries)
+    assert "training sample: 6561 + 0 devel" in output
+
+    with open(lexicon, encoding="utf-8") as f:
+        sample = f.read()
+    options = ["--train", lexicon, "--test", "/dev/stdin", "--continuous-test", "-i", 0, "-I", 2]
+    output = g2p.check(*options, input=sample)
+    assert "ER test:" in output
+    assert "total: 23 strings" in output
+
+
+def test_same_input_for_two_options(g2p, lexicon):
+    commands = [("--train", "-", "--devel", "-"), ("-P", "--fake", "-:-")]
+    if os.path.exists("/dev/stdin"):
+        commands += [("--train", "-", "--test", "/dev/stdin"), ("--train", "/dev/stdin", "--test", "/dev/fd/0")]
+    for options in commands:
+        result = g2p(*options, input="a a\n")
+        assert result.returncode == 2
+        assert "more than once" in result.stderr
+    # an ordinary file, and an option that has no effect
+    assert "total: 23 strings" in g2p.check("--fake", lexicon, "--test", lexicon)
+    assert "total: 23 strings" in g2p.check("--fake", "-", "--devel", "-", "--test", lexicon, input="a a\n")
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="/dev/stdin starts again only on Linux")
+def test_redirected_file_can_be_read_twice(g2p, lexicon):
+    for names in [("-", "/dev/stdin"), ("/dev/stdin", "/dev/stdin")]:
+        with open(lexicon, "rb") as f:
+            command = [sys.executable, "-m", "g2p", "--encoding=utf-8", "--fake", names[0], "--test", names[1]]
+            output = subprocess.run(command, check=True, cwd=g2p.cwd, stdin=f, stdout=subprocess.PIPE).stdout
+        assert b"total: 23 strings" in output
 
 
 def test_unknown_letter_is_reported(g2p, model, entries):

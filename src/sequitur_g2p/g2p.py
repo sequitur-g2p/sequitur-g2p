@@ -35,18 +35,25 @@ negligent actions or intended actions or fraudulent concealment.
 """
 
 import codecs
+import functools
+import io
 import math
 import sys
+from xml.etree.ElementTree import ElementTree
 
 from . import SequiturTool
-from .misc import gOpenIn, gOpenInBinary, gOpenOut, openOut
+from .misc import checkInputs, gOpenIn, gOpenInBinary, gOpenOut, openOut
 from .sequitur import Translator
 
 
 # ===========================================================================
 def loadPlainSample(fname, encoding=None):
+    return parsePlainSample(gOpenIn(fname, encoding))
+
+
+def parsePlainSample(lines):
     sample = []
-    for line in gOpenIn(fname, encoding):
+    for line in lines:
         fields = line.split()
         if not fields:
             continue
@@ -70,14 +77,15 @@ def pronunciationsFromXmlLexicon(xml):
 
 def loadXml(fname):
     "The encoding is specified in the file itself."
-    from xml.etree.ElementTree import ElementTree
-
     with gOpenInBinary(fname) as f:
         return ElementTree(file=f)
 
 
 def loadBlissLexicon(fname):
-    xml = loadXml(fname)
+    return entriesFromXmlLexicon(loadXml(fname))
+
+
+def entriesFromXmlLexicon(xml):
     pronunciations = pronunciationsFromXmlLexicon(xml)
     result = [
         (orth, phon)
@@ -93,16 +101,17 @@ def loadG2PSample(fname, encoding=None):
     if fname == "-":
         sample = loadPlainSample(fname, encoding)
     else:
+        # open the file only once, because it could be a pipe
         with gOpenInBinary(fname) as f:
-            start = f.readline()
+            data = f.read()
+        start = data[:20]
         if start.startswith(codecs.BOM_UTF8):
             start = start[len(codecs.BOM_UTF8) :]
         if start.startswith((b"<?xml", b"<lexicon")):
-            sample = [
-                (tuple(orth), tuple(phon)) for orth, phon in loadBlissLexicon(fname)
-            ]
+            xml = ElementTree(file=io.BytesIO(data))
+            sample = [(tuple(orth), tuple(phon)) for orth, phon in entriesFromXmlLexicon(xml)]
         else:
-            sample = loadPlainSample(fname, encoding)
+            sample = parsePlainSample(io.TextIOWrapper(io.BytesIO(data), encoding=encoding))
     return sample
 
 
@@ -260,6 +269,9 @@ def main(options, args):
     else:
         def loadSample(fname): return loadG2PSample(fname, encoding)
 
+    # needed twice with --continuous-test, but a pipe can be read only once
+    loadTestSample = functools.lru_cache(maxsize=None)(lambda: loadSample(options.testSample))
+
     enc = locale.getpreferredencoding()
     if hasattr(sys.stdout, "buffer"):
         log_stdout = codecs.getwriter(enc)(sys.stdout.buffer, errors="backslashreplace")
@@ -286,7 +298,7 @@ def main(options, args):
     if options.fakeTranslator:
         translator = MemoryTranslator(loadSample(options.fakeTranslator))
     else:
-        model = SequiturTool.procureModel(options, loadSample, log=log_stdout)
+        model = SequiturTool.procureModel(options, loadSample, log_stdout, loadTestSample)
         if not model:
             return 1
         if options.testSample or options.applySample or options.applyWord:
@@ -297,7 +309,7 @@ def main(options, args):
 
     if options.testSample:
         mainTest(
-            translator, loadSample(options.testSample), options, log_stdout, encoding
+            translator, loadTestSample(), options, log_stdout, encoding
         )
         translator.reportStats(log_stdout)
 
@@ -389,6 +401,16 @@ def cli():
     )
 
     options, args = optparser.parse_args()
+
+    if options.fakeTranslator:
+        samples = [options.fakeTranslator, options.testSample]
+    else:
+        samples = [options.trainSample, options.testSample]
+        if options.trainSample or options.shouldSelfTest:
+            samples.append(options.develSample)
+    if options.phoneme_to_phoneme:
+        samples = [fname for sample in samples if sample for fname in sample.split(":")]
+    checkInputs(optparser, samples + [options.applySample])
 
     tool.run(main, options, args)
 

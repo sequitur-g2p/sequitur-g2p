@@ -97,9 +97,10 @@ def group_by_orth(sample):
 
 
 class Tool:
-    def __init__(self, options, loadSample, log=sys.stdout):
+    def __init__(self, options, loadSample, log=sys.stdout, loadTestSample=None):
         self.options = options
         self.loadSample = loadSample
+        self.loadTestSample = loadTestSample or (lambda: loadSample(options.testSample))
         self.log = log
         self.develSample = []
 
@@ -174,7 +175,7 @@ class Tool:
             if self.develSample:
                 template.observers.append(OnlineTester("devel", self.develSample))
             if self.options.testSample:
-                template.observers.append(OnlineTester("test", self.loadSample(self.options.testSample)))
+                template.observers.append(OnlineTester("test", self.loadTestSample()))
 
         estimationContext = template.makeContext(compiledTrainSample, compiledDevelSample, initialModel)
         del initialModel
@@ -241,8 +242,8 @@ class Tool:
         return model
 
 
-def procureModel(options, loadSample, log=sys.stdout):
-    tool = Tool(options, loadSample, log)
+def procureModel(options, loadSample, log=sys.stdout, loadTestSample=None):
+    tool = Tool(options, loadSample, log, loadTestSample)
     return tool.procureModel()
 
 
