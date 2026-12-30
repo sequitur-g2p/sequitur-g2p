@@ -164,7 +164,7 @@ class Tool:
         if self.options.checkpoint and self.options.newModelFile:
             template.checkpointInterval = 8 * 60 * 60
             base, ext = os.path.splitext(self.options.newModelFile)
-            template.checkpointFile = base + "-cp%d" + ext
+            template.checkpointFile = base.replace("%", "%%") + "-cp%d" + ext.replace("%", "%%")
 
         if self.options.shouldWipeModel:
             initialModel.wipeOut(template.nPossibleMultigrams())
@@ -186,7 +186,7 @@ class Tool:
 
     def procureModel(self):
         if self.options.resume_from_checkpoint:
-            model = ModelTemplate.resume(self.options.resume_from_checkpoint)
+            model = ModelTemplate.resume(self.options.resume_from_checkpoint, self.log)
             self.sequitur = model.sequitur
         elif self.options.modelFile:
             model = loadModel(self.options.modelFile)

@@ -28,6 +28,7 @@ negligent actions or intended actions or fraudulent concealment.
 import itertools
 import math
 import pickle
+import re
 import sys
 
 import numpy as num
@@ -296,11 +297,21 @@ class Sample(object):
 class TrainingContext:
     def __init__(self):
         self.iteration = 0
+        self.isConverged = False
         self.order = None
         self.logLikTrain = []
         self.logLikDevel = []
         self.bestModel = None
         self.bestLogLik = None
+        self.log = sys.stdout
+
+    def __getstate__(self):
+        state = self.__dict__.copy()
+        del state["log"]  # streams cannot be pickled
+        return state
+
+    def __setstate__(self, state):
+        self.__dict__.update(state)
         self.log = sys.stdout
 
     def registerNewModel(self, newModel, logLik):
@@ -708,6 +719,7 @@ class ModelTemplate:
                 print("iteration failed.", file=context.log)
                 break
             if (self.checkpointInterval) and (misc.cputime() > lastCheckpoint + self.checkpointInterval):
+                context.isConverged = shouldStop
                 self.checkpoint(context)
                 lastCheckpoint = misc.cputime()
             context.iteration += 1
@@ -715,9 +727,16 @@ class ModelTemplate:
             print("", file=context.log)
             context.log.flush()
 
-    def resume(cls, filename):
+    def resume(cls, filename, log=None):
         self, context = loadModel(filename)
-        self.run(context)
+        # next to the old one, wherever that has been moved to
+        base, ext = re.match(r"(.*?)(?:-cp\d+)?(\.[^./\\]*)?$", filename, re.DOTALL).groups("")
+        self.checkpointFile = base.replace("%", "%%") + "-cp%d" + ext.replace("%", "%%")
+        if log is not None:
+            context.log = log
+        context.iteration += 1  # the checkpoint was made at the end of an iteration
+        if not context.isConverged:
+            self.run(context)
         return context.bestModel
 
     resume = classmethod(resume)
