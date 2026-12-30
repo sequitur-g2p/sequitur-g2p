@@ -10,6 +10,7 @@ A pickle can name any function to be called while it is loaded, for example
 os.system.  Therefore only the classes that belong into the file are accepted.
 """
 
+import errno
 import importlib
 import os
 import pickle
@@ -329,6 +330,24 @@ def _write(data, file):
                 return
     with open(file, "wb") as f:
         f.write(data)
+
+
+def checkWritable(fname):
+    "Raise OSError if a model cannot be written to this file.  Does not change an existing file."
+    # On Linux /dev/stdout exists, but the name it stands for does not if it is a pipe.
+    path = fname if os.path.exists(fname) else os.path.realpath(fname)
+    if os.path.isdir(path):
+        raise IsADirectoryError(errno.EISDIR, os.strerror(errno.EISDIR), fname)
+    if os.path.exists(path):
+        if not os.access(path, os.W_OK) and os.path.exists(path):
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES), fname)
+    else:
+        try:
+            with open(path, "xb"):
+                pass
+        except FileExistsError:
+            return  # another process has just made it
+        os.unlink(path)
 
 
 def loadCheckpoint(fname):
