@@ -28,8 +28,10 @@
 #ifndef _GRAPH_HH
 #define _GRAPH_HH
 
+#include <vector>
+
 #include "Assertions.hh"
-#include "Types.hh"
+#include "StlUtility.hh"
 
 /**
  * Simple abstract graph.

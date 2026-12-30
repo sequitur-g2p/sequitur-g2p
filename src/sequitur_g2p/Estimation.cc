@@ -44,7 +44,7 @@ using std::tr1::unordered_map;
 #include "MultigramGraph.hh"
 #include "Probability.hh"
 #include "SequenceModel.hh"
-#include "Utility.hh"
+#include "StlUtility.hh"
 
 class SequenceModelEstimator;
 
@@ -693,7 +693,7 @@ class SequenceModelEstimator {
       Group() : total() {}
     };
 
-    typedef unordered_map<SequenceModel::History, Group, Core::conversion<SequenceModel::History, size_t> > GroupStore;
+    typedef unordered_map<SequenceModel::History, Group, Stl::conversion<SequenceModel::History, size_t> > GroupStore;
 
     const SequenceModel *sequenceModel_;
     ItemList items;

@@ -42,8 +42,8 @@ void Graph::clear() {
 
     edges_.clear();
     Edge sentinelEdge;
-    sentinelEdge.source = Core::Type<NodeId>::max;
-    sentinelEdge.target = Core::Type<NodeId>::max;
+    sentinelEdge.source = Stl::Type<NodeId>::max;
+    sentinelEdge.target = Stl::Type<NodeId>::max;
     sentinelEdge.linkOutgoing = sentinelEdge.linkIncoming = 0;
     edges_.push_back(sentinelEdge);
 }

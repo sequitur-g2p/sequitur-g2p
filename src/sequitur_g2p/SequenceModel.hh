@@ -32,7 +32,7 @@
 
 #include "Probability.hh"
 #include "StlObstack.hh"
-#include "Types.hh"
+#include "StlUtility.hh"
 #include <string>
 #include <vector>
 

@@ -30,8 +30,7 @@
 #include <stdexcept>
 
 #include "SequenceModel.hh"
-#include "Types.hh"
-#include "Utility.hh"
+#include "StlUtility.hh"
 
 
 #if defined(INSTRUMENTATION)
@@ -463,7 +462,7 @@ static SequenceModel::Token tokenFromPython(PyObject *obj) {
   unsigned long value = PyLong_AsUnsignedLong(obj);
   if (PyErr_Occurred())
     throw ExistingPythonException();
-  if (value > (unsigned long)Core::Type<s32>::max) // get() returns them as int
+  if (value > (unsigned long)Stl::Type<s32>::max) // get() returns them as int
     throw PythonException(PyExc_ValueError, "token out of range");
   return SequenceModel::Token(value);
 }

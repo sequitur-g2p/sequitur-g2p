@@ -143,7 +143,7 @@ static bool multigramFromPython(PyObject *obj, Multigram &result) {
             SWIG_fail;
         }
         long ind = PyLong_AsLong(sym);
-        if (ind < 0 || ind > Core::Type<Symbol>::max) {
+        if (ind < 0 || ind > Stl::Type<Symbol>::max) {
             Py_DECREF(seq);
             PyErr_Format(PyExc_ValueError, "symbol out of range: %ld", ind);
             SWIG_fail;

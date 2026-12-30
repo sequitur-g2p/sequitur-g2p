@@ -47,8 +47,6 @@ sequiturExtension = Extension(
     sources=[
         "src/sequitur_g2p/sequitur.i",
         "src/sequitur_g2p/Assertions.cc",
-        "src/sequitur_g2p/Types.cc",
-        "src/sequitur_g2p/Utility.cc",
         "src/sequitur_g2p/Graph.cc",
         "src/sequitur_g2p/Multigram.cc",
     ],
@@ -64,8 +62,6 @@ sequiturExtension = Extension(
         "src/sequitur_g2p/StlPriorityQueue.hh",
         "src/sequitur_g2p/StlTracedPriorityQueue.hh",
         "src/sequitur_g2p/StlUtility.hh",
-        "src/sequitur_g2p/Types.hh",
-        "src/sequitur_g2p/Utility.hh",
         "src/sequitur_g2p/EditDistance.cc",
         "src/sequitur_g2p/Estimation.cc",
         "src/sequitur_g2p/SequenceModel.cc",

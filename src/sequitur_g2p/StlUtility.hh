@@ -30,9 +30,7 @@
 #include <limits>
 #include <tuple>
 #include <type_traits>
-#include <vector> // not used here, but Graph.hh gets it from Types.hh
 
-// The same types as in Types.hh, so that both headers can be included.
 typedef std::uint8_t  u8;
 typedef std::uint16_t u16;
 typedef std::int32_t  s32;
