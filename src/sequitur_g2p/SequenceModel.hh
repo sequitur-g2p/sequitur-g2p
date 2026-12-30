@@ -113,6 +113,9 @@ private:
 
     Token sentenceBegin_, sentenceEnd_;
 
+    /** Node::Depth has 16 bits */
+    static const int maximumHistoryLength = 65534;
+
 public:
     typedef const Node *History;
 

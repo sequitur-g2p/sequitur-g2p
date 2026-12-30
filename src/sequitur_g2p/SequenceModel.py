@@ -286,6 +286,8 @@ class SequenceModel(sequitur_.SequenceModel):
     def __setstate__(self, data):
         super(SequenceModel, self).__init__()
         init, term, data, dct = data
+        if type(data) is not list or type(dct) is not dict or "this" in dct:
+            raise ValueError("invalid sequence model")
         self.setInitAndTerm(init, term)
         self.set(data)
         self.__dict__.update(dct)

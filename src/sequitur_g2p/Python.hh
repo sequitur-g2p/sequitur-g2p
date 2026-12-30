@@ -41,4 +41,15 @@ public:
 
 class ExistingPythonException {};
 
+/** Owns a reference to a Python object, or NULL. */
+class PythonReference {
+    PyObject *object_;
+    PythonReference(const PythonReference&);
+    PythonReference &operator=(const PythonReference&);
+public:
+    explicit PythonReference(PyObject *newReference) : object_(newReference) {}
+    ~PythonReference() { Py_XDECREF(object_); }
+    PyObject *get() const { return object_; }
+};
+
 #endif // _PYTHON_HH
