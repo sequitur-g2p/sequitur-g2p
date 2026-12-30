@@ -335,7 +335,7 @@ def main(options, args):
         if not model:
             return 1
         # the best model so far is still used below
-        status = 1 if trainer.trainingFailed else 0
+        status = 1 if trainer.trainingFailed or trainer.selfTestFailed else 0
         if options.testSample or options.applySample or options.applyWord:
             translator = Translator(model)
             if options.stack_limit:
