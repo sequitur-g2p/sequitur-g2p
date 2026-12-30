@@ -267,8 +267,6 @@ SequenceModel::SequenceModel() {
 }
 
 void SequenceModel::initialize(InitItem *begin, InitItem *end) {
-  delete internal_;
-
   u32 nNodes = 0, nWordProbabilities = 0;
   for (const InitItem *i = begin; i != end; ++i) {
     if (i->token)
@@ -278,8 +276,11 @@ void SequenceModel::initialize(InitItem *begin, InitItem *end) {
   }
   nNodes += 2; // nNodes is just an educated guess, not a constraint
 
-  internal_ = new Internal(nNodes, nWordProbabilities);
-  root_ = internal_->build(begin, end);
+  // keep the old state until nothing can fail anymore
+  std::unique_ptr<Internal> internal(new Internal(nNodes, nWordProbabilities));
+  root_ = internal->build(begin, end);
+  delete internal_;
+  internal_ = internal.release();
 }
 
 size_t SequenceModel::memoryUsed() const {
@@ -455,6 +456,17 @@ void SequenceModel::set(InitData *data) {
 }
 
 
+static SequenceModel::Token tokenFromPython(PyObject *obj) {
+  if (!PyLong_Check(obj))
+    throw PythonException(PyExc_TypeError, "not an integer");
+  unsigned long value = PyLong_AsUnsignedLong(obj);
+  if (PyErr_Occurred())
+    throw ExistingPythonException();
+  if (value > (unsigned long)Core::Type<s32>::max) // get() returns them as int
+    throw PythonException(PyExc_ValueError, "token out of range");
+  return SequenceModel::Token(value);
+}
+
 /**
  * Expects a sequence of tuples (history, token, score)
  * history is a tuple of preceding tokens
@@ -466,44 +478,39 @@ void SequenceModel::set(PyObject *obj) {
   if (!PySequence_Check(obj))
     throw PythonException(PyExc_TypeError, "not a sequence");
 
-#if defined(__GXX_EXPERIMENTAL_CXX0X__) || (__cplusplus >= 201103L) || (__APPLE__)
-  std::shared_ptr<InitData> data(new InitData);
-#else
-  std::auto_ptr<InitData> data(new InitData);
-#endif
-
+  InitData data;
   std::vector<Token> history;
-  int len = PySequence_Length(obj);
-  for (int i = 0; i < len; ++i) {
-    PyObject *item = PySequence_GetItem(obj, i);
+  Py_ssize_t len = PySequence_Length(obj);
+  if (len < 0) throw ExistingPythonException();
+  for (Py_ssize_t i = 0; i < len; ++i) {
+    PythonReference item(PySequence_GetItem(obj, i));
+    if (!item.get()) throw ExistingPythonException();
+    if (!PyTuple_Check(item.get()))
+      throw PythonException(PyExc_TypeError, "not a tuple");
     PyObject *tuple = NULL, *predicted = NULL;
     double score;
-    if (!PyArg_ParseTuple(item, "OOd", &tuple, &predicted, &score))
+    if (!PyArg_ParseTuple(item.get(), "OOd", &tuple, &predicted, &score))
       throw ExistingPythonException();
     if (!PyTuple_Check(tuple))
       throw PythonException(PyExc_TypeError, "not a tuple");
-    int tupleSize = PyTuple_GET_SIZE(tuple);
-    for (int j = 0; j < tupleSize; ++j) {
-      PyObject *tok = PyTuple_GET_ITEM(tuple, j);
-      if (!PyLong_Check(tok))
-        throw PythonException(PyExc_TypeError, "not an integer");
-      history.push_back(PyLong_AsLong(tok));
-    }
-    std::reverse(history.begin(), history.end());
-    if (predicted == Py_None) {
-      data->setHistory(&*history.begin(), &*history.end());
-      data->addBackOffWeight(LogProbability(score));
-    } else {
-      if (!PyLong_Check(predicted))
-        throw PythonException(PyExc_TypeError, "not an integer");
-      data->setHistory(&*history.begin(), &*history.end());
-      data->addProbability(PyLong_AsLong(predicted), LogProbability(score));
-    }
+    Py_ssize_t tupleSize = PyTuple_GET_SIZE(tuple);
+    if (tupleSize > maximumHistoryLength)
+      throw PythonException(PyExc_ValueError, "history too long");
     history.clear();
-    Py_DECREF(item);
+    for (Py_ssize_t j = tupleSize; j > 0; --j) {
+      Token token = tokenFromPython(PyTuple_GET_ITEM(tuple, j-1));
+      if (token == 0) // would terminate the history early
+        throw PythonException(PyExc_ValueError, "token out of range");
+      history.push_back(token);
+    }
+    data.setHistory(history.data(), history.data() + history.size());
+    if (predicted == Py_None)
+      data.addBackOffWeight(LogProbability(score));
+    else
+      data.addProbability(tokenFromPython(predicted), LogProbability(score));
   }
 
-  initialize(&*data->items.begin(), &*data->items.end());
+  initialize(data.items.data(), data.items.data() + data.items.size());
 }
 
 void SequenceModel::setInitAndTerm(u32 init, u32 term) {

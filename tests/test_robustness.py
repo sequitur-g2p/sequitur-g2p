@@ -28,6 +28,64 @@ def translator(loaded):
 
 
 # ---------------------------------------------------------------------------
+# model files
+
+
+def test_invalid_sequence_model_state(loaded):
+    init, term, data, attributes = loaded.sequenceModel.__getstate__()
+    for state in [(init, term, tuple(data), {}), (init, term, data, {"this": None})]:
+        with pytest.raises(ValueError):
+            sequitur.SequenceModel.SequenceModel().__setstate__(state)
+
+
+# ---------------------------------------------------------------------------
+# input checks of the extension
+
+
+@pytest.mark.parametrize("index", [0, 2, 10**8])
+def test_multigram_index_out_of_range(index):
+    inventory = sequitur_.MultigramInventory()
+    assert inventory.index(((1,), (2,))) == 1
+    assert inventory.symbol(1) == ((1,), (2,))
+    with pytest.raises(Exception):
+        inventory.symbol(index)
+
+
+@pytest.mark.parametrize(
+    "item, error",
+    [
+        (5, TypeError),
+        (([1], 1, 0.5), TypeError),
+        ((("a",), 1, 0.5), TypeError),
+        (((), "a", 0.5), TypeError),
+        (((), 1, "a"), TypeError),
+        (((0,), 1, 0.5), ValueError),
+        (((2**32,), 1, 0.5), (ValueError, OverflowError)),
+        (((-1,), 1, 0.5), OverflowError),
+        (((), 2**32, 0.5), (ValueError, OverflowError)),
+        (((), 2**31, 0.5), ValueError),
+        (((1,) * 65535, 1, 0.5), ValueError),
+    ],
+)
+def test_bad_sequence_model_leaves_the_old_one(item, error):
+    model = sequitur_.SequenceModel()
+    model.set([((), None, 1.0), ((), 1, 0.5), ((1,), 1, 0.25)])
+    before = model.get()
+    with pytest.raises(error):
+        model.set([((), 1, 0.5), item])
+    assert model.get() == before
+
+
+def test_longest_possible_history():
+    model = sequitur_.SequenceModel()
+    model.set([((), None, 1.0), ((1,) * 65534, 1, 0.5)])
+    history = model.initial()
+    for i in range(3):
+        history = model.advanced(history, 1)
+    assert model.historyAsTuple(history) == (1, 1, 1)
+
+
+# ---------------------------------------------------------------------------
 # search
 
 

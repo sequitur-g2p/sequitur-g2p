@@ -165,8 +165,9 @@ class MultigramInventory {
     }
 
     JointMultigram symbol(Index i) {
-      require_(i > 0);
-      require_(i < list_.size());
+      // not require_(): the index may come from a damaged model file
+      require(i > 0);
+      require(i < list_.size());
       return list_[i];
     }
 
