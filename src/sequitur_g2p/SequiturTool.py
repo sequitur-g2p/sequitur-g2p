@@ -229,8 +229,25 @@ class Tool:
             self.sequitur = Sequitur()
             model = None
 
+        # Usually the original command is repeated with --resume-from-checkpoint added. Ramping up or
+        # wiping out was then done before the checkpoint. Without --model the resumed model is meant.
+        isTrained = (
+            self.options.resume_from_checkpoint
+            and self.options.trainSample
+            and (
+                getattr(self.options, "modelFile", None)
+                or not (self.options.shouldRampUp or self.options.shouldWipeModel)
+            )
+        )
+        if isTrained and not self.trainingFailed:
+            print(
+                "the resumed training is complete, not training or ramping up again; "
+                "--train and the training options of this command are not used",
+                file=self.log,
+            )
+
         # do not build on a resumed training that was not completed
-        if not self.trainingFailed:
+        if not self.trainingFailed and not isTrained:
             if self.options.shouldRampUp:
                 model.rampUp()
 
@@ -267,8 +284,16 @@ class Tool:
             print("error: training was not completed, %s" % outcome, file=sys.stderr)
 
         if self.options.shouldSelfTest:
-            if not self.develSample and self.options.develSample and not self.options.develSample.endswith("%"):
-                self.develSample = self.loadSample(self.options.develSample)
+            if not self.develSample and self.options.develSample:
+                if not self.options.develSample.endswith("%"):
+                    self.develSample = self.loadSample(self.options.develSample)
+                elif self.options.resume_from_checkpoint and self.options.trainSample:
+                    print(
+                        "warning: the devel sample is the held-out one only if --train, --devel and --seed "
+                        "are the same as before the checkpoint",
+                        file=self.log,
+                    )
+                    self.loadSamples()
             print(
                 "warning: --self-test does not treat pronunciation variants correctly",
                 file=self.log,
@@ -387,7 +412,10 @@ def addTrainOptions(optparser):
     )
     optparser.add_option(
         "--resume-from-checkpoint",
-        help="load checkpoint FILE and continue training",
+        help="load checkpoint FILE and continue training with the samples and settings stored in it. "
+        "The original command can be repeated with this option added: --model is ignored, and --train "
+        "does not start another training. To build the next model on the resumed one, use --train with "
+        "--ramp-up or --wipe-out, but without --model.",
         metavar="FILE",
     )
     optparser.add_option(
