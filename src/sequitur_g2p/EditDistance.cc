@@ -28,6 +28,7 @@
 #include "Assertions.hh"
 #include <vector>
 #include <iostream>
+#include <new>
 
 struct Hyp {
     int cost;
@@ -36,20 +37,17 @@ struct Hyp {
     Hyp(int _cost, int _pre_i, int _pre_j) : cost(_cost), pre_i(_pre_i), pre_j(_pre_j) {}
 };
 
-PyObject *python_align(PyObject *self, PyObject *args) {
-  struct SubstitutionCost {
-    int operator() (PyObject *a, PyObject *b) {
-      return (PyObject_RichCompareBool(a, b, Py_EQ)) == 1 ? 0 : 1; // can return -1
-    }
-  };
-  SubstitutionCost sub_cost;
-
-  PyObject *a = 0, *b = 0;
-  if (!PyArg_ParseTuple(args, "OO", &a, &b)) return NULL;
-  if (!PySequence_Check(a)) return NULL;
-  if (!PySequence_Check(b)) return NULL;
-  size_t len_a = PyObject_Length(a);
-  size_t len_b = PyObject_Length(b);
+static PyObject *align(PyObject *args) {
+  PyObject *argA = 0, *argB = 0;
+  if (!PyArg_ParseTuple(args, "OO", &argA, &argB)) return NULL;
+  // tuples cannot change while their items are compared
+  PythonReference refA(PySequence_Tuple(argA));
+  if (!refA.get()) return NULL;
+  PythonReference refB(PySequence_Tuple(argB));
+  if (!refB.get()) return NULL;
+  PyObject *a = refA.get(), *b = refB.get();
+  size_t len_a = PyTuple_GET_SIZE(a);
+  size_t len_b = PyTuple_GET_SIZE(b);
 
   std::vector< std::vector<Hyp> > D(len_a + 1, std::vector<Hyp>(len_b + 1));
   int c;
@@ -61,14 +59,15 @@ PyObject *python_align(PyObject *self, PyObject *args) {
   }
 
   for (size_t i = 1 ; i <= len_a ; ++i) {
-    PyObject *ai = PySequence_GetItem(a, i-1);
+    PyObject *ai = PyTuple_GET_ITEM(a, i-1);
 
     c = D[i-1][0].cost;
     c += 1; // ins_cost(ai);
     D[i][0] = Hyp(c, i-1, 0);
 
     for (size_t j = 1 ; j <= len_b ; ++j) {
-      PyObject *bj = PySequence_GetItem(b, j-1);
+      int isEqual = PyObject_RichCompareBool(ai, PyTuple_GET_ITEM(b, j-1), Py_EQ);
+      if (isEqual < 0) return NULL;
 
       c = D[i][j-1].cost;
       c += 1; // del_cost(bj)
@@ -80,13 +79,10 @@ PyObject *python_align(PyObject *self, PyObject *args) {
         D[i][j] = Hyp(c, i-1, j);
 
       c = D[i-1][j-1].cost;
-      c += sub_cost(ai, bj);
+      c += isEqual ? 0 : 1; // sub_cost(ai, bj)
       if (c < D[i][j].cost)
         D[i][j] = Hyp(c, i-1, j-1);
-
-      Py_DECREF(bj);
     }
-    Py_DECREF(ai);
   }
 
   // traceback
@@ -98,17 +94,17 @@ PyObject *python_align(PyObject *self, PyObject *args) {
     //        alignment.append((a[pi:i], b[pj:j]))
     PyObject *p = 0;
     if (h.pre_i == i-1 && h.pre_j == j) {
-      p = Py_BuildValue("(N,O)",
-          PySequence_GetItem(a, h.pre_i),
+      p = Py_BuildValue("(O,O)",
+          PyTuple_GET_ITEM(a, h.pre_i),
           Py_None);
     } else if (h.pre_i == i && h.pre_j == j-1) {
-      p = Py_BuildValue("(O,N)",
+      p = Py_BuildValue("(O,O)",
           Py_None,
-          PySequence_GetItem(b, h.pre_j));
+          PyTuple_GET_ITEM(b, h.pre_j));
     } else if (h.pre_i == i-1 && h.pre_j == j-1) {
-      p = Py_BuildValue("(N,N)",
-          PySequence_GetItem(a, h.pre_i),
-          PySequence_GetItem(b, h.pre_j));
+      p = Py_BuildValue("(O,O)",
+          PyTuple_GET_ITEM(a, h.pre_i),
+          PyTuple_GET_ITEM(b, h.pre_j));
     } else {
       defect();
       return NULL;
@@ -124,3 +120,14 @@ PyObject *python_align(PyObject *self, PyObject *args) {
   return result;
 }
 
+/** This is not a SWIG wrapper, therefore it has to handle C++ exceptions itself. */
+PyObject *python_align(PyObject *self, PyObject *args) {
+  try {
+    return align(args);
+  } catch (const std::bad_alloc&) {
+    return PyErr_NoMemory();
+  } catch (const std::exception &e) {
+    PyErr_SetString(PyExc_RuntimeError, e.what());
+    return NULL;
+  }
+}
