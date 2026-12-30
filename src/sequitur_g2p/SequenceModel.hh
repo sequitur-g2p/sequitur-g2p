@@ -33,6 +33,7 @@
 #include "Probability.hh"
 #include "StlObstack.hh"
 #include "StlUtility.hh"
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -107,7 +108,7 @@ public:
     struct WordProbability;
 
 private:
-    class Internal; Internal *internal_;
+    class Internal; std::unique_ptr<Internal> internal_;
     class Node; const Node *root_;
     void initialize(InitItem *begin, InitItem *end);
 
