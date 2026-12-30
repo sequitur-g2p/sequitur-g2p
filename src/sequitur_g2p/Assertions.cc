@@ -31,7 +31,6 @@
 #ifdef _HAS_TRACEBACK_
 #include <execinfo.h>
 #endif
-#include <signal.h>
 #include <cstring>
 #include <cstdlib>
 #include <sstream>
@@ -90,65 +89,5 @@ void hopeDisappointed(const char *expr,
         << std::endl;
     throw std::runtime_error(msg.str());
 }
-
-class ErrorSignalHandler {
-    static volatile sig_atomic_t isHandlerActive;
-    static void handler(int);
-public:
-    ErrorSignalHandler();
-};
-
-volatile sig_atomic_t ErrorSignalHandler::isHandlerActive = 0;
-
-#ifdef _MSC_VER
-void ErrorSignalHandler::handler(int sig) {
-    if (!isHandlerActive) {
-        isHandlerActive = 1;
-        std::cerr << std::endl << std::endl
-            << "PROGRAM DEFECTIVE:"
-            << std::endl
-            << (sig) << " occurred" << std::endl
-            << std::endl;
-        stackTrace(std::cerr, 1);
-        std::cerr << std::endl;
-    }
-    signal(sig, SIG_DFL);
-    raise(sig);
-}
-#else
-void ErrorSignalHandler::handler(int sig) {
-    if (!isHandlerActive) {
-        isHandlerActive = 1;
-        std::cerr << std::endl << std::endl
-                  << "PROGRAM DEFECTIVE:"
-                  << std::endl
-                  << strsignal(sig) << " occurred" << std::endl
-                  << std::endl;
-        stackTrace(std::cerr, 1);
-        std::cerr << std::endl;
-    }
-    signal(sig, SIG_DFL);
-    raise(sig);
-}
-#endif
-#ifndef _MSCVER
-ErrorSignalHandler::ErrorSignalHandler() {
-    signal(SIGFPE,  handler);
-    signal(SIGILL,  handler);
-    signal(SIGSEGV, handler);
-}
-#else
-ErrorSignalHandler::ErrorSignalHandler() {
-    signal(SIGBUS, handler);
-    signal(SIGFPE, handler);
-    signal(SIGILL, handler);
-    signal(SIGSEGV, handler);
-    signal(SIGSYS, handler);
-}
-#endif
-
-#if 0
-static ErrorSignalHandler errorSignalHandler;
-#endif
 
 } // namespace AssertionsPrivate
