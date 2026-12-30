@@ -27,7 +27,7 @@ negligent actions or intended actions or fraudulent concealment.
 
 
 class UsageError(RuntimeError):
-    pass
+    "The options do not make sense.  The message, if there is one, is shown to the user."
 
 
 def addOptions(optparser):
@@ -68,8 +68,10 @@ def run(main, options, args):
 
     try:
         status = runMain(main, options, args)
-    except UsageError:
+    except UsageError as exc:
         status = 1
+        if str(exc):
+            print("error: %s" % exc, file=sys.stderr)
         print("Try '%s --help'" % sys.argv[0], file=sys.stdout)
 
     if options.resource_usage:
