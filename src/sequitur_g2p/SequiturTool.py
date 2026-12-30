@@ -200,7 +200,7 @@ class Tool:
             try:
                 checkWritable(self.options.newModelFile)  # better now than after the training
             except OSError as exc:
-                print("cannot write the model: %s" % exc, file=self.log)
+                print("cannot write the model: %s" % exc, file=sys.stderr)
                 return
 
         if self.options.resume_from_checkpoint:
