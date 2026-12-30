@@ -11,10 +11,14 @@ os.system.  Therefore only the classes that belong into the file are accepted.
 """
 
 import importlib
+import os
 import pickle
 import re
+import shutil
+import stat
 import sys
 import threading
+import uuid
 from contextlib import contextmanager
 
 import numpy
@@ -277,16 +281,66 @@ def loadModel(fname, encoding="latin1"):
         return ModelUnpickler(f, encoding=encoding).load()
 
 
+def _writeAndReplace(data, path):
+    """
+    Write a temporary file first, so that an existing file stays intact if
+    anything goes wrong.  Returns False if the file has to be written directly.
+    """
+    old = os.stat(path) if os.path.exists(path) else None
+    if old and not (stat.S_ISREG(old.st_mode) and old.st_nlink == 1 and os.access(path, os.W_OK)):
+        return False
+    directory, base = os.path.split(path)
+    temporary = os.path.join(directory, "%s.%s.tmp" % (base[:50], uuid.uuid4().hex))
+    try:
+        f = open(temporary, "xb")
+    except OSError:
+        return False  # perhaps the file is writable, but not the directory
+    try:
+        new = os.stat(temporary)
+        try:
+            with f:
+                if old and (old.st_uid, old.st_gid) != (new.st_uid, new.st_gid):
+                    return False  # somebody else's file would change its owner
+                f.write(data)
+        except OSError:  # also from closing the file
+            # not enough space for both, but perhaps for the new one alone
+            available = shutil.disk_usage(directory).free + os.path.getsize(temporary)
+            if old and old.st_size + available >= len(data):
+                return False
+            raise
+        try:
+            if old:
+                os.chmod(temporary, stat.S_IMODE(old.st_mode))
+            os.replace(temporary, path)
+        except OSError:
+            return False  # e.g. a mount point
+        return True
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def _write(data, file):
+    "file is a name or, like for open(), a file descriptor"
+    if not isinstance(file, int):
+        name = os.fsdecode(file)
+        if not os.path.abspath(name).startswith("/dev/"):
+            if _writeAndReplace(data, os.path.realpath(name)):  # keeps symbolic links
+                return
+    with open(file, "wb") as f:
+        f.write(data)
+
+
 def loadCheckpoint(fname):
     with open(fname, "rb") as f:
         return ModelUnpickler(f, CHECKPOINT_CLASSES).load()
 
 
 def saveCheckpoint(state, fname):
-    with open(fname, "wb") as f:
-        pickle.dump(state, f, pickle.HIGHEST_PROTOCOL)
+    _write(pickle.dumps(state, pickle.HIGHEST_PROTOCOL), fname)
 
 
 def saveModel(model, fname):
-    with open(fname, "wb") as f, _historicModuleNames():
-        pickle.dump(model, f, pickle.HIGHEST_PROTOCOL)
+    with _historicModuleNames():
+        data = pickle.dumps(model, pickle.HIGHEST_PROTOCOL)
+    _write(data, fname)

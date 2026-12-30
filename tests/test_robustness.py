@@ -9,6 +9,7 @@ import os
 import pickle
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import numpy
 import pytest
@@ -197,6 +198,112 @@ def test_training_survives_failing_checkpoints(tmp_path, lexicon, monkeypatch, c
     assert context.iteration == template.maxIterations
     assert context.bestModel is not None
     assert "checkpointing failed: FileNotFoundError" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("save, load", [
+    (modelio.saveCheckpoint, modelio.loadCheckpoint),
+    (modelio.saveModel, modelio.loadModel),
+])  # fmt: skip
+def test_failed_write_keeps_the_previous_file(tmp_path, save, load):
+    fname = str(tmp_path / "file")
+    save([1], fname)
+    with pytest.raises(Exception):
+        save(lambda: None, fname)
+    assert load(fname) == [1]
+    assert os.listdir(str(tmp_path)) == ["file"]
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
+def test_writing_keeps_permissions_and_links(tmp_path):
+    target, link = tmp_path / "target", tmp_path / "link"
+    modelio.saveCheckpoint(1, str(target))
+    umask = os.umask(0)
+    os.umask(umask)
+    assert target.stat().st_mode & 0o777 == 0o666 & ~umask
+    target.chmod(0o600)
+    link.symlink_to(target)
+    modelio.saveCheckpoint(2, str(link))
+    assert link.is_symlink()
+    assert modelio.loadCheckpoint(str(target)) == 2
+    assert target.stat().st_mode & 0o777 == 0o600
+    os.link(str(target), str(tmp_path / "hard"))
+    modelio.saveCheckpoint(3, str(target))
+    assert modelio.loadCheckpoint(str(tmp_path / "hard")) == 3
+
+
+@pytest.mark.parametrize("function", ["open", "replace"])
+def test_writing_without_temporary_file(tmp_path, monkeypatch, function):
+    "The directory may be read-only, or the file a mount point."
+    fname = str(tmp_path / "file")
+    modelio.saveCheckpoint(1, fname)
+
+    def fail(*args):
+        raise PermissionError(*args)
+
+    if function == "open":
+        monkeypatch.setattr(modelio, "open", lambda f, mode: fail(f) if "x" in mode else open(f, mode), raising=False)
+    else:
+        monkeypatch.setattr(modelio.os, "replace", fail)
+    modelio.saveCheckpoint(2, fname)
+    assert modelio.loadCheckpoint(fname) == 2
+    assert os.listdir(str(tmp_path)) == ["file"]
+
+
+def test_full_disk_keeps_the_previous_file(tmp_path, monkeypatch):
+    fname = str(tmp_path / "file")
+    modelio.saveCheckpoint(1, fname)
+
+    class FullDisk:
+        def __init__(self, f):
+            self.f = f
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            self.f.close()
+
+        def write(self, data):
+            self.f.write(data[:3])
+            raise OSError(28, "No space left on device")
+
+    with monkeypatch.context() as m:
+        m.setattr(modelio, "open", lambda f, mode: FullDisk(open(f, mode)) if "x" in mode else open(f, mode), False)
+        free = 0
+        m.setattr(modelio.shutil, "disk_usage", lambda path: SimpleNamespace(free=free))
+        with pytest.raises(OSError):
+            modelio.saveCheckpoint("new " * 100, fname)
+        assert modelio.loadCheckpoint(fname) == 1
+        assert os.listdir(str(tmp_path)) == ["file"]
+        # enough space, if the old file is given up
+        free = 1000
+        modelio.saveCheckpoint("new", fname)
+    assert modelio.loadCheckpoint(fname) == "new"
+    assert os.listdir(str(tmp_path)) == ["file"]
+
+
+def test_interrupted_replacement_leaves_no_file(tmp_path, monkeypatch):
+    fname = str(tmp_path / "file")
+    modelio.saveCheckpoint(1, fname)
+
+    def interrupt(*args):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as m:
+        m.setattr(modelio.os, "replace", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            modelio.saveCheckpoint(2, fname)
+    assert modelio.loadCheckpoint(fname) == 1
+    assert os.listdir(str(tmp_path)) == ["file"]
+
+
+def test_kinds_of_file_names(tmp_path):
+    fname = str(tmp_path / "file")
+    for i, file in enumerate([fname, os.fsencode(fname), tmp_path / "file"]):
+        modelio.saveCheckpoint(i, file)
+        assert modelio.loadCheckpoint(fname) == i
+    modelio.saveCheckpoint("descriptor", os.open(fname, os.O_WRONLY | os.O_TRUNC | getattr(os, "O_BINARY", 0)))
+    assert modelio.loadCheckpoint(fname) == "descriptor"
 
 
 def test_state_of_classes_cannot_be_changed():
