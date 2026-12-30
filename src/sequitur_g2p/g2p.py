@@ -168,6 +168,8 @@ def readApply(fname, encoding=None):
 def readApplyP2P(fname, encoding=None):
     for line in gOpenIn(fname, encoding):
         fields = line.split()
+        if not fields:
+            continue
         word = fields[0]
         left = tuple(fields[1:])
         yield word, left
@@ -185,6 +187,7 @@ def readApplyP2G(fname, encoding=None):
             left = tuple(fields[1].split())
         else:
             print("unknown format in file:  %s" % (line), file=sys.stderr)
+            continue
 
         yield word, left
 
