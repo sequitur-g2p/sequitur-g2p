@@ -250,6 +250,39 @@ public:
 #include "Estimation.cc"
 %}
 
+// The C++ objects only point to each other. These references keep the other
+// objects alive as long as they are needed.
+%pythonappend EstimationGraphBuilder::setSequenceModel(MultigramInventory *inventory, SequenceModel *model) %{
+        self._references = inventory, model
+%}
+%pythonappend EstimationGraphBuilder::create(Sequence left, Sequence right) %{
+        val._references = self._references
+%}
+%pythonappend EstimationGraphBuilder::update(EstimationGraph *graph) %{
+        graph._references = self._references
+%}
+%pythonappend EvidenceStore::setSequenceModel(SequenceModel *model) %{
+        self._references = model
+%}
+%pythonappend EvidenceStore::makeSequenceModelEstimator() %{
+        val._references = self._references
+%}
+%pythonappend Accumulator::setTarget(EvidenceStore *target) %{
+        self._references = target
+%}
+%pythonappend ViterbiAccumulator::setTarget(EvidenceStore *target) %{
+        self._references = target
+%}
+%pythonappend OneForAllAccumulator::setTarget(EvidenceStore *target) %{
+        self._references = target
+%}
+%pythonappend Translator::setMultigramInventory(MultigramInventory *inventory) %{
+        self._inventory = inventory
+%}
+%pythonappend Translator::setSequenceModel(SequenceModel *model) %{
+        self._sequenceModel = model
+%}
+
 // only made by EstimationGraphBuilder
 %nodefaultctor EstimationGraph;
 
@@ -265,7 +298,7 @@ public:
 
 class EstimationGraphBuilder {
 public:
-    void setSequenceModel(MultigramInventory*, SequenceModel*);
+    void setSequenceModel(MultigramInventory *inventory, SequenceModel *model);
     void clearSizeTemplates();
     void addSizeTemplate(int left, int right);
     enum MultigramEmergenceMode {
@@ -275,7 +308,7 @@ public:
     };
     void setEmergenceMode(MultigramEmergenceMode);
     EstimationGraph *create(Sequence left, Sequence right);
-    void update(EstimationGraph*);
+    void update(EstimationGraph *graph);
     int memoryUsed();
 };
 
@@ -286,7 +319,7 @@ class SequenceModelEstimator {};
 class EvidenceStore {
 public:
     EvidenceStore();
-    void setSequenceModel(SequenceModel*);
+    void setSequenceModel(SequenceModel *model);
     PyObject *asList();
     size_t size();
     int maximumHistoryLength();
@@ -314,7 +347,7 @@ public:
 class Accumulator {
 public:
     Accumulator();
-    void setTarget(EvidenceStore*);
+    void setTarget(EvidenceStore *target);
     LogProbability accumulate(EstimationGraph*, Probability weight);
     LogProbability logLik(EstimationGraph*);
 };
@@ -322,7 +355,7 @@ public:
 class ViterbiAccumulator {
 public:
     ViterbiAccumulator();
-    void setTarget(EvidenceStore*);
+    void setTarget(EvidenceStore *target);
     LogProbability accumulate(EstimationGraph*, Probability weight);
     LogProbability logLik(EstimationGraph*);
 };
@@ -341,7 +374,7 @@ public:
 class OneForAllAccumulator {
 public:
     OneForAllAccumulator();
-    void setTarget(EvidenceStore*);
+    void setTarget(EvidenceStore *target);
     void accumulate(EstimationGraph*, Probability weight);
 };
 
@@ -365,8 +398,8 @@ public:
 class Translator {
 public:
     Translator();
-    void setMultigramInventory(MultigramInventory*);
-    void setSequenceModel(SequenceModel*);
+    void setMultigramInventory(MultigramInventory *inventory);
+    void setSequenceModel(SequenceModel *model);
     int stackUsage();
     void setStackLimit(int);
 

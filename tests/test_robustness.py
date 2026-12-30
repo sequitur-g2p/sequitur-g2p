@@ -247,6 +247,49 @@ def test_bad_weight(loaded):
         accumulator.accumulate(makeGraph(loaded), "much")
 
 
+# ---------------------------------------------------------------------------
+# lifetime of objects
+
+
+def test_translator_keeps_its_model(released_model):
+    model = modelio.loadModel(released_model)
+    translator = sequitur.Translator(model)
+    expected = translator.firstBest("и")
+    model.strip()  # replaces model.sequenceModel
+    others = [modelio.loadModel(released_model) for i in range(20)]
+    assert translator.firstBest("и") == expected
+    del others
+
+
+def test_objects_keep_what_they_refer_to(released_model):
+    "Everything but the last object of each step is released."
+
+    def estimator():
+        model = modelio.loadModel(released_model)
+        builder = sequitur_.EstimationGraphBuilder()
+        builder.addSizeTemplate(1, 1)
+        builder.setSequenceModel(model.sequitur.inventory, model.sequenceModel)
+        evidence = sequitur_.EvidenceStore()
+        evidence.setSequenceModel(model.sequenceModel)
+        accumulator = sequitur_.Accumulator()
+        accumulator.setTarget(evidence)
+        del model, evidence
+        graph = builder.create([1], [1])
+        builder.update(graph)
+        del builder
+        others = [modelio.loadModel(released_model) for i in range(5)]
+        accumulator.accumulate(graph, 1.0)
+        del others
+        return accumulator._references.makeSequenceModelEstimator()
+
+    result = estimator()
+    others = [modelio.loadModel(released_model) for i in range(5)]
+    model = sequitur_.SequenceModel()
+    result.makeSequenceModel(model, 10.0, [0.0])
+    assert model.get()
+    del others
+
+
 def test_very_long_word(released_model):
     "used to overflow the stack, a small stack shows it earlier"
     script = """
