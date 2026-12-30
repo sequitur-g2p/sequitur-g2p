@@ -111,6 +111,28 @@ jobs:
           pattern: dist-*
           path: dist
           merge-multiple: true
+      - name: Check that the tag is the version of the package
+        run: test -f "dist/sequitur_g2p-$GITHUB_REF_NAME.tar.gz"
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
         with:
           password: ${{ secrets.PYPI_API_TOKEN }}
+          # so that the job can be repeated after a failure in the middle
+          skip-existing: true
+
+  release:
+    name: Release on GitHub
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 release.py --notes "$GITHUB_REF_NAME" > notes.md
+      - run: |
+          gh release view "$GITHUB_REF_NAME" ||
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" \
+            --notes-file notes.md --generate-notes

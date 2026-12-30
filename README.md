@@ -173,6 +173,14 @@ sources you trust.  Other programs that read such a file with `pickle.load`
 do not have this protection.
 
 
+Releasing a new version (for maintainers)
+-----------------------------------------
+Run `./release.py` on an up to date `master`.  It increases the version, tags it
+and waits until GitHub Actions has tested it and uploaded it to PyPI.  Changes
+listed in a section `Unreleased:` at the top of `CHANGES` become the description
+of the release.  `./release.py --dry-run` only checks whether it would work.
+
+
 Random comments:
 - Whenever a file name is required, you can specify `"-"` to mean
   standard in, or standard out.
