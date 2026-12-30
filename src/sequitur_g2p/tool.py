@@ -43,7 +43,6 @@ def addOptions(optparser):
         action="store_true",
         help="Report resource usage execution time",
     )
-    optparser.add_option("-Y", "--psyco", action="store_true", help="Use Psyco to speed up execution")
     optparser.add_option("--tempdir", help="store temporary files in PATH", metavar="PATH")
 
 
@@ -64,7 +63,7 @@ def run(main, options, args):
         import time
 
         startTime = datetime.datetime.now()
-        startClock = time.clock()
+        startClock = time.process_time()
 
     try:
         status = runMain(main, options, args)
@@ -76,7 +75,7 @@ def run(main, options, args):
 
     if options.resource_usage:
         stopTime = datetime.datetime.now()
-        stopClock = time.clock()
+        stopClock = time.process_time()
         print("elapsed time:   ", stopTime - startTime, file=sys.stderr)
         print(
             "processor time: ",
@@ -88,31 +87,25 @@ def run(main, options, args):
 
 
 def runMain(main, options, args):
-    if options.profile:
-        if True:
-            import hotshot
+    if not options.profile:
+        return main(options, args)
 
-            profile = hotshot.Profile(options.profile)
-            profile.runcall(main, options, args)
-            profile.close()
-            import hotshot.stats
+    import cProfile
+    import pstats
+    import sys
 
-            stats = hotshot.stats.load(options.profile)
-        else:
-            import profile
+    try:
+        open(options.profile, "ab").close()
+    except OSError as exc:
+        raise UsageError("cannot write the profile: %s" % exc)
 
-            profile.run("main(options, args)", options.profile)
-            import pstats
-
-            stats = pstats.Stats(options.profile)
+    profile = cProfile.Profile()
+    try:
+        return profile.runcall(main, options, args)
+    finally:
+        profile.dump_stats(options.profile)
+        # stdout may carry the results of main
+        stats = pstats.Stats(profile, stream=sys.stderr)
         stats.strip_dirs()
         stats.sort_stats("time", "calls")
         stats.print_stats(20)
-    elif options.psyco:
-        import psyco
-
-        psyco.full()
-        status = main(options, args)
-    else:
-        status = main(options, args)
-    return status
