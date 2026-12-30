@@ -6,5 +6,5 @@ include Makefile
 exclude MANIFEST.in
 recursive-exclude .github *
 recursive-exclude .gitignore *
-recursive-include tests *.py *.sh *.txt README Makefile
+recursive-include tests *.py *.cc *.hh *.sh *.txt README Makefile
 recursive-include tests/data *
