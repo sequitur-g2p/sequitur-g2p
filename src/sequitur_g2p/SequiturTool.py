@@ -129,6 +129,10 @@ class Tool:
 
     def trainModel(self, initialModel):
         self.loadSamples()
+        if len(self.trainSample) == 0:
+            if self.options.develSample and self.options.develSample.endswith("%") and self.develSample:
+                raise UsageError("no training data is left after --devel %s" % self.options.develSample)
+            raise UsageError("the training sample is empty: %s" % self.options.trainSample)
         compiledTrainSample = self.sequitur.compileSample(self.trainSample)
         compiledDevelSample = self.sequitur.compileSample(self.develSample)
         del self.trainSample
