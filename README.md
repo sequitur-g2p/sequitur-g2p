@@ -161,6 +161,12 @@ Here is step-by-step guide to get you started:
 
    ```g2p.py --model model-3 --apply words.txt```
 
+A word of caution: model files and checkpoints are Python pickles.  Sequitur G2P
+refuses to load anything from them that does not belong there, so that a
+manipulated file cannot simply run commands.  Nevertheless, prefer files from
+sources you trust.  Other programs that read such a file with `pickle.load`
+do not have this protection.
+
 
 Random comments:
 - Whenever a file name is required, you can specify `"-"` to mean

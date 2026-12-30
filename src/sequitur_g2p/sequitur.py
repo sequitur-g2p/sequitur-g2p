@@ -27,7 +27,6 @@ negligent actions or intended actions or fraudulent concealment.
 
 import itertools
 import math
-import pickle
 import re
 import sys
 
@@ -37,7 +36,7 @@ from . import Minimization
 from . import misc
 from . import SequenceModel
 from . import sequitur_
-from .modelio import loadModel
+from .modelio import Pickled, loadCheckpoint, saveCheckpoint
 from .symbols import SymbolInventory
 
 
@@ -59,7 +58,7 @@ class MultigramInventory(sequitur_.MultigramInventory):
         return sorted(result)
 
 
-class Sequitur:
+class Sequitur(Pickled):
     """
     Multigram / sequence model tokens / indices: 0 (zero) indicates
     VOID, and is only used internally as a sentinel. term is the index
@@ -103,7 +102,7 @@ class Sequitur:
         return sequitur_.StringInventory(result)
 
 
-class Model(object):
+class Model(Pickled):
     discount = None
     sequenceModel = None
 
@@ -154,7 +153,7 @@ class MixtureModel(Model):
         self.discount = component.discount
 
 
-class MixtureModelComponent(object):
+class MixtureModelComponent(Pickled):
     "for side-ways compatibility with branch micture-model"
 
     pass
@@ -167,7 +166,7 @@ class EstimationGraphBuilder(sequitur_.EstimationGraphBuilder):
             self.addSizeTemplate(left, right)
 
 
-class Sample(object):
+class Sample(Pickled):
     def __init__(self, sequitur, sizeTemplates, emergenceMode, sample, model):
         self.sequitur = sequitur
         self.sizeTemplates = sizeTemplates
@@ -294,7 +293,7 @@ class Sample(object):
         return counts
 
 
-class TrainingContext:
+class TrainingContext(Pickled):
     def __init__(self):
         self.iteration = 0
         self.isConverged = False
@@ -332,7 +331,7 @@ def extendDiscount(discount, order):
     return num.concatenate((discount, num.full(missing, discount[-1])))
 
 
-class StaticDiscounts:
+class StaticDiscounts(Pickled):
     """
     Dummy discount adjuster, that just keeps the current discounts.
     """
@@ -349,7 +348,7 @@ class StaticDiscounts:
         return self.discount
 
 
-class FixedDiscounts:
+class FixedDiscounts(Pickled):
     """
     Dummy discount adjuster, that just returns a fixed value.
     """
@@ -366,7 +365,7 @@ class FixedDiscounts:
         return self.discount
 
 
-class DefaultDiscountAdjuster:
+class DefaultDiscountAdjuster(Pickled):
     """
     Optimize discounts at constant evidence by optimizing
     log-likelihood of the development set.
@@ -481,7 +480,7 @@ class EagerDiscountAdjuster(DefaultDiscountAdjuster):
         return True
 
 
-class ModelTemplate:
+class ModelTemplate(Pickled):
     sizeTemplates = [(1, 1), (1, 0), (0, 1)]
 
     def __init__(self, sequitur):
@@ -732,7 +731,7 @@ class ModelTemplate:
             context.log.flush()
 
     def resume(cls, filename, log=None):
-        self, context = loadModel(filename)
+        self, context = loadCheckpoint(filename)
         # next to the old one, wherever that has been moved to
         base, ext = re.match(r"(.*?)(?:-cp\d+)?(\.[^./\\]*)?$", filename, re.DOTALL).groups("")
         self.checkpointFile = base.replace("%", "%%") + "-cp%d" + ext.replace("%", "%%")
@@ -747,10 +746,7 @@ class ModelTemplate:
 
     def checkpoint(self, context):
         print("checkpointing", file=context.log)
-        fname = self.checkpointFile % context.iteration
-        f = open(fname, "wb")
-        pickle.dump((self, context), f, pickle.HIGHEST_PROTOCOL)
-        f.close()
+        saveCheckpoint((self, context), self.checkpointFile % context.iteration)
 
 
 # ===========================================================================

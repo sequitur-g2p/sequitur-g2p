@@ -35,7 +35,7 @@ from collections import defaultdict
 import numpy as num
 
 from .Evaluation import Evaluator
-from .modelio import loadModel, saveModel
+from .modelio import Pickled, loadModel, saveModel
 from .sequitur import (
     DefaultDiscountAdjuster,
     EagerDiscountAdjuster,
@@ -48,7 +48,7 @@ from .sequitur import (
 from .tool import UsageError
 
 
-class OnlineTester(object):
+class OnlineTester(Pickled):
     def __init__(self, name, sample):
         self.name = name
         self.evaluator = Evaluator()
