@@ -794,7 +794,7 @@ class Translator:
         return [self.sequitur.inventory.symbol(q) for q in joint[1:-1]]
 
     def translateFirstBest(self, left):
-        left = self.sequitur.leftInventory.parse(left)
+        left = self.sequitur.leftInventory.lookup(left)
         try:
             logLik, joint = self.translator(left)
         except RuntimeError as exc:
@@ -830,7 +830,7 @@ class Translator:
         return right
 
     def nBestInit(self, left):
-        left = self.sequitur.leftInventory.parse(left)
+        left = self.sequitur.leftInventory.lookup(left)
         try:
             result = self.translator.nBestInit(left)
         except RuntimeError as exc:
@@ -872,8 +872,8 @@ class Segmenter:
     def firstBestJoint(self, left, right):
         try:
             eg = self.builder.create(
-                self.sequitur.leftInventory.parse(left),
-                self.sequitur.rightInventory.parse(right),
+                self.sequitur.leftInventory.lookup(left),
+                self.sequitur.rightInventory.lookup(right),
             )
             logLik, joint = self.viterbi.segment(eg)
         except RuntimeError as exc:
