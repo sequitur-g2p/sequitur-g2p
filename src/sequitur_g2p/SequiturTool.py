@@ -196,13 +196,21 @@ class Tool:
         self.trainingFailed = estimationContext.isFailed
         return estimationContext.bestModel
 
-    def procureModel(self):
+    def checkOptions(self):
+        "Find mistakes before the training starts, not after hours."
+        if not self.options.resume_from_checkpoint and not self.options.modelFile:
+            if self.options.shouldRampUp:
+                raise UsageError("--ramp-up needs a model, use --model or --resume-from-checkpoint")
+            if self.options.shouldWipeModel and self.options.trainSample:
+                raise UsageError("--wipe-out needs a model, use --model or --resume-from-checkpoint")
         if self.options.shouldSelfTest:
-            # better now than after the training
             if not self.options.develSample:
                 raise UsageError("cannot do --self-test without --devel sample")
             if self.options.develSample.endswith("%") and not self.options.trainSample:
                 raise UsageError("cannot do --self-test, --devel N% needs --train")
+
+    def procureModel(self):
+        self.checkOptions()
 
         if self.options.newModelFile:
             try:
