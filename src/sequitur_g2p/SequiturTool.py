@@ -35,7 +35,7 @@ from collections import defaultdict
 import numpy as num
 
 from .Evaluation import Evaluator
-from .modelio import Pickled, loadModel, saveModel
+from .modelio import Pickled, checkWritable, loadModel, saveModel
 from .sequitur import (
     DefaultDiscountAdjuster,
     EagerDiscountAdjuster,
@@ -187,6 +187,13 @@ class Tool:
         return estimationContext.bestModel
 
     def procureModel(self):
+        if self.options.newModelFile:
+            try:
+                checkWritable(self.options.newModelFile)  # better now than after the training
+            except OSError as exc:
+                print("cannot write the model: %s" % exc, file=self.log)
+                return
+
         if self.options.resume_from_checkpoint:
             model = ModelTemplate.resume(self.options.resume_from_checkpoint, self.log)
             self.sequitur = model.sequitur

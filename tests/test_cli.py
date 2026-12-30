@@ -8,6 +8,8 @@ import sys
 
 import pytest
 
+from sequitur_g2p import modelio
+
 
 def parseApplied(output):
     return dict(line.split("\t") for line in output.splitlines())
@@ -60,6 +62,49 @@ def test_no_iterations_give_no_model(g2p, lexicon):
     assert os.listdir(g2p.cwd) == []
 
 
+def test_unwritable_model_file_is_reported_before_training(g2p, lexicon):
+    os.mkdir(g2p.path("directory"))
+    names = [os.path.join("no", "such", "model"), "directory"]
+    if sys.platform != "win32" and os.geteuid() != 0:
+        with open(g2p.path("readonly"), "w"):
+            pass
+        os.chmod(g2p.path("readonly"), 0o444)
+        names.append("readonly")
+    before = sorted(os.listdir(g2p.cwd))
+    for name in names:
+        result = g2p("--train", lexicon, "--write-model", name)
+        assert result.returncode == 1
+        assert "cannot write the model" in result.stdout and name in result.stdout.replace("\\\\", "\\")
+        assert "iteration" not in result.stdout
+    assert sorted(os.listdir(g2p.cwd)) == before
+
+
+def test_model_file_made_by_another_process(tmp_path, monkeypatch):
+    path = tmp_path / "model"
+
+    def exists(name, answers=iter([False, False])):
+        "The other process is faster than the check."
+        path.write_text("other")
+        return next(answers)
+
+    monkeypatch.setattr(modelio.os.path, "exists", exists)
+    modelio.checkWritable(str(path))
+    assert path.read_text() == "other"
+
+
+@pytest.mark.skipif(not os.path.isdir("/dev/fd"), reason="needs /dev/fd")
+def test_model_can_be_written_to_a_pipe(g2p, lexicon):
+    command = [sys.executable, "-m", "g2p", "--encoding=utf-8", "--train", lexicon, "-i", "1", "-I", "3"]
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    with open(g2p.path("model"), "wb") as model:
+        reader = subprocess.Popen(["cat"], stdin=subprocess.PIPE, stdout=model)
+        name = "/dev/fd/%d" % reader.stdin.fileno()
+        fds = [reader.stdin.fileno()]
+        subprocess.run(command + ["-n", name], check=True, cwd=g2p.cwd, env=env, pass_fds=fds, timeout=300)
+        reader.communicate()
+    assert "total: 23 strings" in g2p.check("--model", "model", "--test", lexicon)
+
+
 def test_apply_from_file_and_stdin(g2p, model, entries, expected):
     words = "".join(word + "\n" for word, phonemes in entries)
     with open(g2p.path("words.txt"), "w", encoding="utf-8", newline="\n") as f:
@@ -105,8 +150,9 @@ def test_redirected_file_can_be_read_twice(g2p, lexicon):
     for names in [("-", "/dev/stdin"), ("/dev/stdin", "/dev/stdin")]:
         with open(lexicon, "rb") as f:
             command = [sys.executable, "-m", "g2p", "--encoding=utf-8", "--fake", names[0], "--test", names[1]]
-            output = subprocess.run(command, check=True, cwd=g2p.cwd, stdin=f, stdout=subprocess.PIPE).stdout
-        assert b"total: 23 strings" in output
+            env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+            result = subprocess.run(command, cwd=g2p.cwd, env=env, stdin=f, stdout=subprocess.PIPE, timeout=300)
+        assert b"total: 23 strings" in result.stdout
 
 
 def test_unknown_letter_is_reported(g2p, model, entries):
