@@ -500,8 +500,8 @@ class EstimationGraphBuilder :
       struct Hash {
         size_t operator() (const NodeDesc &s) const {
           size_t h = size_t(s.history);
-          h = (h << 0) ^ s.position.left;
-          h = (h << 4) ^ s.position.right;
+          h ^= size_t(s.position.left) + 0x9e3779b9 + (h << 6) + (h >> 2);
+          h ^= size_t(s.position.right) + 0x9e3779b9 + (h << 6) + (h >> 2);
           return h;
         }
       };
