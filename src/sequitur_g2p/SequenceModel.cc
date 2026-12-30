@@ -25,6 +25,7 @@
  * negligent actions or intended actions or fraudulent concealment.
  */
 
+#include <algorithm>
 #include <memory>
 #include <stdexcept>
 

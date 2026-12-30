@@ -35,6 +35,7 @@ using std::unordered_map;
 using std::tr1::unordered_map;
 #endif
 
+#include <algorithm>
 #include <vector>
 #include <stdexcept>
 #include <memory>

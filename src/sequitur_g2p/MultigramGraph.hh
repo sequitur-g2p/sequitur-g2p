@@ -28,6 +28,8 @@
 #ifndef _MULTIGRAM_GRAPH_HH
 #define _MULTIGRAM_GRAPH_HH
 
+#include <algorithm>
+
 #include "Graph.hh"
 #include "Probability.hh"
 
