@@ -85,6 +85,22 @@ def test_longest_possible_history():
     assert model.historyAsTuple(history) == (1, 1, 1)
 
 
+def test_align():
+    assert sequitur_.align("abc", "abd")[1] == 1
+    assert sequitur_.align((1, 2, 3), [2, 3, 4]) == ([(1, None), (2, 2), (3, 3), (None, 4)], 2)
+    assert sequitur_.align((), ()) == ([], 0)
+    for args in [(None, ()), ((), None)]:
+        with pytest.raises(TypeError):
+            sequitur_.align(*args)
+
+    class Incomparable:
+        def __eq__(self, other):
+            raise KeyError("from __eq__")
+
+    with pytest.raises(KeyError):
+        sequitur_.align([Incomparable()], [1])
+
+
 # ---------------------------------------------------------------------------
 # search
 
