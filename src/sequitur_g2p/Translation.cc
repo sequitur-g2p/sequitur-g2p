@@ -387,7 +387,7 @@ goalStateReached:
       verify(stateNodes_.empty());
       u32 maxStackSize = 0;
 
-      NBestContext *context = new NBestContext(stackLimit_);
+      std::unique_ptr<NBestContext> context(new NBestContext(stackLimit_));
       BuildHyp current, next;
       current.state.pos  = 0;
       current.state.history = sequenceModel_->initial();
@@ -420,14 +420,14 @@ goalStateReached:
             next.state.pos = le;
             next.state.history = sequenceModel_->advanced(current.state.history, q);
             next.p = current.p * sequenceModel_->probability(q, current.state.history);
-            buildAndInsertOrRelax(context, current, currentNode, next, q);
+            buildAndInsertOrRelax(context.get(), current, currentNode, next, q);
           }
         }
         if (current.state.pos == left.size()) { // end of string
           next.state.pos = left.size();
           next.state.history = sequenceModel_->culDeSac();
           next.p = current.p * sequenceModel_->probability(sequenceModel_->term(), current.state.history);
-          buildAndInsertOrRelax(context, current, currentNode, next, sequenceModel_->term());
+          buildAndInsertOrRelax(context.get(), current, currentNode, next, sequenceModel_->term());
         }
 
         if (maxStackSize < openNodes_.size())
@@ -450,7 +450,7 @@ goalStateReached:
       if (!context->final_) throw std::runtime_error("translation failed");
 
       context->initStack();
-      return context;
+      return context.release();
     }
 
     LogProbability nBestNext(
