@@ -57,7 +57,6 @@ sequiturExtension = Extension(
         "src/sequitur_g2p/Graph.hh",
         "src/sequitur_g2p/Multigram.hh",
         "src/sequitur_g2p/MultigramGraph.hh",
-        "src/sequitur_g2p/PriorityQueue.hh",
         "src/sequitur_g2p/Probability.hh",
         "src/sequitur_g2p/Python.hh",
         "src/sequitur_g2p/SequenceModel.hh",

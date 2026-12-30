@@ -1,14 +1,12 @@
-// Stl::TracedPriorityQueue must behave like Core::TracedPriorityQueue, except for the order of
-// items with equal priority.
 #include "check.hh"
 
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <random>
 #include <stdexcept>
 #include <vector>
 
-#include "PriorityQueue.hh"
 #include "StlTracedPriorityQueue.hh"
 
 // like the hypotheses in Translation.cc
@@ -36,8 +34,7 @@ struct Hyp {
     };
 };
 
-typedef Core::TracedPriorityQueue<Hyp, State, Hyp::KeyFunction, Hyp::PriorityFunction, State::Hash> Old;
-typedef Stl::TracedPriorityQueue<Hyp, State, Hyp::KeyFunction, Hyp::PriorityFunction, State::Hash> New;
+typedef Stl::TracedPriorityQueue<Hyp, State, Hyp::KeyFunction, Hyp::PriorityFunction, State::Hash> Queue;
 
 static const int histories[1000] = {};
 
@@ -50,19 +47,23 @@ static Hyp hyp(unsigned int key, double score, int id = 0) {
     return h;
 }
 
-// If nScores is small then there are many ties.  Therefore the two queues are only compared if
-// the scores differ, and otherwise each one with a simple model.
+static double lowestScore(const std::map<unsigned int, Hyp> &model) {
+    double result = model.begin()->second.score;
+    for (std::map<unsigned int, Hyp>::const_iterator i = model.begin(); i != model.end(); ++i)
+        result = std::min(result, i->second.score);
+    return result;
+}
+
+// Compares the queue with a simple model.  If nScores is small then there are many ties.
+// If it is zero then the scores practically never tie.
 static void testRandom(unsigned int seed, unsigned int nKeys, unsigned int nScores, unsigned int popRate) {
     std::mt19937 random(seed);
-    const bool hasTies = nScores != 0;
-    Old old;
-    New stl;
+    Queue stl;
     std::map<unsigned int, Hyp> model;
 
     for (int step = 0; step < 40000; ++step) {
         const unsigned int action = random() % 1000;
         if (action == 0) {
-            old.clear();
             stl.clear();
             model.clear();
         } else if (action < popRate) {
@@ -71,41 +72,25 @@ static void testRandom(unsigned int seed, unsigned int nKeys, unsigned int nScor
                 const unsigned int key = top.state.pos + 7 * (top.state.history - histories);
                 CHECK(model.count(key));
                 CHECK(model[key].trace == top.trace);
-                CHECK(old.top().score == top.score);
-                if (hasTies) {
-                    // go on with the same content in both queues
-                    old.clear();
-                    model.erase(key);
-                    for (std::map<unsigned int, Hyp>::const_iterator i = model.begin(); i != model.end(); ++i)
-                        old.insert(i->second);
-                } else {
-                    CHECK(old.top().trace == top.trace);
-                    old.pop();
-                    model.erase(key);
-                }
+                CHECK(top.score == lowestScore(model));
+                model.erase(key);
                 stl.pop();
                 CHECK(!stl.contains(top.state));
             }
         } else {
             const unsigned int key = random() % nKeys;
-            const Hyp h = hyp(key, hasTies ? random() % nScores : random() + step / 1e6, step);
+            const Hyp h = hyp(key, nScores ? random() % nScores : random() + step / 1e6, step);
             const bool isNew = !model.count(key);
             const bool isExpected = isNew || h.score < model[key].score;
             CHECK(stl.contains(h.state) == !isNew);
-            if (isNew && action % 2) {
-                old.insert(h);
+            if (isNew && action % 2)
                 stl.insert(h);
-            } else {
-                CHECK(old.insertOrRelax(h) == isExpected);
+            else
                 CHECK(stl.insertOrRelax(h) == isExpected);
-            }
             if (isExpected) model[key] = h;
         }
         CHECK(stl.empty() == model.empty());
-        CHECK(stl.empty() == old.empty());
         CHECK(stl.size() == model.size() + 1);
-        CHECK(stl.size() == old.size());
-        if (!model.empty()) CHECK(stl.top().score == old.top().score);
     }
 
     double last = -1;
@@ -121,7 +106,7 @@ static void testRandom(unsigned int seed, unsigned int nKeys, unsigned int nScor
 }
 
 static void testEqualPriority() {
-    New queue;
+    Queue queue;
     const Hyp first = hyp(1, 5.0);
     CHECK(queue.insertOrRelax(first));
     CHECK(!queue.insertOrRelax(hyp(1, 5.0)));
@@ -138,7 +123,7 @@ static void testEqualPriority() {
 }
 
 static void testOutdatedEntries() {
-    New queue;
+    Queue queue;
     CHECK(queue.empty());
     CHECK(queue.size() == 1);
     for (int score = 10; score > 0; --score) CHECK(queue.insertOrRelax(hyp(1, score, score)));
@@ -171,11 +156,11 @@ static void testOutdatedEntries() {
 }
 
 static void testCopyAndRelease() {
-    New queue;
+    Queue queue;
     const Hyp a = hyp(1, 2.0), b = hyp(1, 1.0), c = hyp(2, 3.0);
     CHECK(queue.insertOrRelax(a));
     CHECK(queue.insertOrRelax(b));
-    New copy(queue);
+    Queue copy(queue);
     queue.insert(c);
     copy.pop();
     CHECK(copy.empty());
@@ -203,7 +188,7 @@ static bool isRefused(F f) {
 }
 
 static void testPreconditions() {
-    New queue;
+    Queue queue;
     CHECK(isRefused([&] { queue.top(); }));
     CHECK(isRefused([&] { queue.pop(); }));
     queue.insert(hyp(1, 1.0));

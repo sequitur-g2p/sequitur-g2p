@@ -105,7 +105,7 @@ namespace Stl {
     bool empty() const { return current_.empty(); }
 
     /**
-     * Number of items PLUS ONE, like Core::TracedPriorityQueue::size().
+     * Number of items PLUS ONE.
      * The limit and the maximum of the stack size depend on it.
      */
     size_t size() const { return current_.size() + 1; }
