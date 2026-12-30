@@ -191,6 +191,19 @@ def test_resuming_a_converged_training_does_not_continue(tmp_path, lexicon, monk
     assert sequitur.ModelTemplate.resume(str(tmp_path / "cp0")) == "best"
 
 
+def test_resuming_after_the_first_iteration(tmp_path, lexicon, monkeypatch):
+    monkeypatch.setattr(sequitur.misc, "cputime", iter(range(10**6)).__next__)
+    template, context = makeTemplate(lexicon, str(tmp_path / "cp%d"))
+    template.minIterations = 0
+    template.run(context)
+    assert context.iteration > 1
+
+    log = io.StringIO()
+    resumed = sequitur.ModelTemplate.resume(str(tmp_path / "cp0"), log)
+    assert "iteration: 1" in log.getvalue()
+    assert sorted(resumed.sequenceModel.get(), key=repr) == sorted(context.bestModel.sequenceModel.get(), key=repr)
+
+
 def test_training_survives_failing_checkpoints(tmp_path, lexicon, monkeypatch, capsys):
     monkeypatch.setattr(sequitur.misc, "cputime", iter(range(10**6)).__next__)
     template, context = makeTemplate(lexicon, str(tmp_path / "no" / "such" / "cp%d"))
