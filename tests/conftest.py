@@ -17,8 +17,8 @@ TESTS = os.path.dirname(os.path.abspath(__file__))
 
 # The pytest command puts its own directory on the module search path. The
 # script g2p.py is installed there as well and would hide the module g2p.
-SCRIPTS = os.path.dirname(os.path.abspath(sys.argv[0]))
-sys.path[:] = [p for p in sys.path if not p or os.path.abspath(p) != SCRIPTS]
+SCRIPTS = os.path.dirname(os.path.realpath(sys.argv[0]))
+sys.path[:] = [p for p in sys.path if not p or os.path.realpath(p) != SCRIPTS]
 
 
 class G2P:
