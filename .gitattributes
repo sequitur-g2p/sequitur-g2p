@@ -1,3 +1,4 @@
 # test data must not get Windows line ends
 tests/data/** -text
 tests/00?/* text eol=lf
+tests/*.sh text eol=lf
