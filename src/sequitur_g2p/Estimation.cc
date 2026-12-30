@@ -624,15 +624,10 @@ class EstimationGraphBuilder :
     }
 
     EstimationGraph *create(const Sequence &left, const Sequence &right) {
-      EstimationGraph *result = new EstimationGraph;
-      try {
-        build(result, left, right);
-      } catch (...) {
-        delete result; result = 0;
-        throw;
-      }
+      std::unique_ptr<EstimationGraph> result(new EstimationGraph);
+      build(result.get(), left, right);
       result->yield();
-      return result;
+      return result.release();
     }
 
     void update(EstimationGraph *eg) {
