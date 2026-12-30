@@ -41,6 +41,25 @@ def test_training_with_devel_portion(g2p, lexicon):
     assert "training sample: 18 + 5 devel" in output
 
 
+@pytest.mark.parametrize("devel", [False, True])
+@pytest.mark.parametrize("limits", [(1, 1), (3, 3), (2, 3)])
+def test_training_always_gives_a_model(g2p, lexicon, limits, devel):
+    options = ["--train", lexicon, "-i", limits[0], "-I", limits[1]] + ["--devel", lexicon] * devel
+    output = g2p.check(*options, "--write-model", "model")
+    assert output.count("iteration: ") == limits[1]
+    assert "using the model of the last iteration" in output or (devel and limits == (2, 3))
+    # after three iterations the model is already useful
+    if limits[1] == 3:
+        evaluation = g2p.check("--model", "model", "--test", lexicon)
+        assert int(re.search(r"total string errors:\s+(\d+)", evaluation)[1]) < 12
+
+
+def test_no_iterations_give_no_model(g2p, lexicon):
+    result = g2p("--train", lexicon, "-i", 0, "-I", 0, "--write-model", "model")
+    assert result.returncode == 1
+    assert os.listdir(g2p.cwd) == []
+
+
 def test_apply_from_file_and_stdin(g2p, model, entries, expected):
     words = "".join(word + "\n" for word, phonemes in entries)
     with open(g2p.path("words.txt"), "w", encoding="utf-8", newline="\n") as f:
