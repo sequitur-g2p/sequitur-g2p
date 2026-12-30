@@ -150,16 +150,7 @@ class Tool:
             template.DiscountAdjustmentStrategy = StaticDiscounts
 
         if self.options.lengthConstraints:
-            spec = self.options.lengthConstraints.strip()
-            if spec.startswith("["):
-                assert spec.endswith("]")
-                st = spec[1:-1].split(",")
-                st = [t.split(":") for t in st]
-                st = [(int(l), int(r)) for l, r in st]
-                template.setSizeTemplates(st)
-            else:
-                lc = tuple(map(int, spec.split(",")))
-                template.setLengthConstraints(*lc)
+            template.setSizeTemplates(parseSizeConstraints(self.options.lengthConstraints))
         template.allowEmergenceOfNewMultigrams(not bool(self.options.shouldSuppressNewMultigrams))
         template.useMaximumApproximation(bool(self.options.viterbi))
 
@@ -208,6 +199,8 @@ class Tool:
                 raise UsageError("cannot do --self-test without --devel sample")
             if self.options.develSample.endswith("%") and not self.options.trainSample:
                 raise UsageError("cannot do --self-test, --devel N% needs --train")
+        if self.options.trainSample and self.options.lengthConstraints:
+            parseSizeConstraints(self.options.lengthConstraints)
 
     def procureModel(self):
         self.checkOptions()
@@ -294,6 +287,38 @@ class Tool:
 def procureModel(options, loadSample, log=sys.stdout, loadTestSample=None):
     tool = Tool(options, loadSample, log, loadTestSample)
     return tool.procureModel()
+
+
+MAXIMUM_MULTIGRAM_LENGTH = 8  # Multigram::maximumLength in Multigram.hh
+
+
+def parseSizeConstraints(text):
+    """
+    Accepts ranges or a list of sizes, and returns a list of sizes:
+    "0,1,0,1" and "[0:1,1:0,1:1]" mean the same
+    """
+    spec = text.strip()
+    isList = spec.startswith("[") and spec.endswith("]")
+    try:
+        if isList:
+            sizes = [tuple(map(int, size.split(":"))) for size in spec[1:-1].split(",")]
+            ranges = [(left, left, right, right) for left, right in sizes]
+        else:
+            l1, l2, r1, r2 = map(int, spec.split(","))
+            ranges = [(l1, l2, r1, r2)]
+    except ValueError:
+        raise UsageError("--size-constraints must be l1,l2,r1,r2 or a list like [1:1,0:1], not %r" % text)
+    for l1, l2, r1, r2 in ranges:
+        if not (0 <= l1 <= l2 <= MAXIMUM_MULTIGRAM_LENGTH and 0 <= r1 <= r2 <= MAXIMUM_MULTIGRAM_LENGTH):
+            raise UsageError(
+                "--size-constraints must be from 0 to %d%s, not %r"
+                % (MAXIMUM_MULTIGRAM_LENGTH, "" if isList else ", and l1 <= l2 and r1 <= r2", text)
+            )
+        if l2 == 0 and r2 == 0:
+            raise UsageError("--size-constraints must not ask for multigrams without any symbols: %r" % text)
+    if not isList:
+        sizes = [(l, r) for l in range(l1, l2 + 1) for r in range(r1, r2 + 1) if l > 0 or r > 0]
+    return sizes
 
 
 def parseDiscount(text):
@@ -393,7 +418,8 @@ def addTrainOptions(optparser):
         "-s",
         "--size-constraints",
         dest="lengthConstraints",
-        help="""multigrams must have l1 ... l2 left-symbols and r1 ... r2 right-symbols""",
+        help="multigrams must have l1 ... l2 left-symbols and r1 ... r2 right-symbols, at most %d each; "
+        "or list the allowed sizes as left:right, e.g. [1:1,0:1]" % MAXIMUM_MULTIGRAM_LENGTH,
         metavar="l1,l2,r1,r2",
     )
     optparser.add_option(
