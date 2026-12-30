@@ -572,6 +572,28 @@ def bestVariants(model, word, n=10):
     return result
 
 
+def test_using_a_model_does_not_change_it(loaded, entries):
+    word, phonemes = entries[0]
+    phonemes = tuple(phonemes.split())
+    left, right = loaded.sequitur.leftInventory, loaded.sequitur.rightInventory
+    before = list(left.list), list(right.list), loaded.sequitur.symbols()
+
+    translator = sequitur.Translator(loaded)
+    for unknown in ["0", "01", word + "0", "0" + word]:
+        for method in translator, translator.firstBestJoint, translator.nBestInit:
+            with pytest.raises(translator.TranslationFailure, match="^translation failed$"):
+                method(unknown)
+    assert translator(word) == phonemes
+
+    segmenter = sequitur.Segmenter(loaded)
+    for unknown in [(word + "0", phonemes), (word, phonemes + ("0",))]:
+        with pytest.raises(segmenter.SegmentationFailure, match="^final node not reachable$"):
+            segmenter.firstBestJoint(*unknown)
+    segmenter.firstBestJoint(word, phonemes)
+
+    assert (left.list, right.list, loaded.sequitur.symbols()) == before
+
+
 def test_variants_are_the_same_as_before(loaded, entries):
     "data/variants.txt was written by the old code (686066c). Do not regenerate."
     expected = {}

@@ -59,6 +59,14 @@ class SymbolInventory(Pickled):
     def parse(self, seq):
         return tuple(map(self.index, list(seq)))
 
+    def lookup(self, seq):
+        """
+        Like parse(), but leaves the inventory as it is: unknown symbols
+        get the next unused index, which does not occur in any multigram.
+        """
+        unknown = len(self.list)
+        return tuple(self.dir.get(sym, unknown) for sym in seq)
+
     def symbol(self, ind):
         return self.list[ind]
 

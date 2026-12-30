@@ -11,6 +11,9 @@ import pytest
 from sequitur_g2p import modelio
 
 
+from sequitur_g2p.modelio import loadModel
+
+
 def parseApplied(output):
     return dict(line.split("\t") for line in output.splitlines())
 
@@ -116,6 +119,32 @@ def test_training_with_few_minimum_iterations(g2p, lexicon, devel, minIterations
     # the likelihood still grows a lot
     assert "iteration: 3" in result.stdout
     assert "iteration converged" not in result.stdout
+
+
+@pytest.mark.parametrize("withDevel", [False, True])
+def test_continuous_test_does_not_change_the_model(g2p, lexicon, entries, withDevel):
+    "Letters that occur only in the test sample must not get into the training."
+    with open(g2p.path("test.txt"), "w", encoding="utf-8") as f:
+        f.write("%s\t%s\n0123\ta b\n" % entries[0])
+    options = ["--train", lexicon, "--test", "test.txt", "-i", 1, "-I", 4]
+    if withDevel:
+        with open(lexicon, encoding="utf-8") as f:
+            sample = f.read()
+        with open(g2p.path("devel.txt"), "w", encoding="utf-8") as f:
+            f.write(sample + "789\ta b\n")
+        options += ["--devel", "devel.txt"]
+    plain = g2p.check(*options, "--write-model", "plain")
+    observed = g2p.check(*options, "--write-model", "observed", "--continuous-test")
+    assert len(re.findall("^ER test: ", observed, re.M)) == 4
+
+    def logLikelihoods(output):
+        return [float(x) for x in re.findall(r"^LL \w+: (\S+)", output, re.M)]
+
+    assert logLikelihoods(observed) == pytest.approx(logLikelihoods(plain), rel=1e-12)
+    plain, observed = loadModel(g2p.path("plain")), loadModel(g2p.path("observed"))
+    assert observed.sequitur.leftInventory.list == plain.sequitur.leftInventory.list
+    assert observed.sequitur.symbols() == plain.sequitur.symbols()
+    assert observed.sequenceModel.size() == plain.sequenceModel.size()
 
 
 def test_apply_from_file_and_stdin(g2p, model, entries, expected):
