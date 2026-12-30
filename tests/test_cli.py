@@ -76,7 +76,7 @@ def test_unwritable_model_file_is_reported_before_training(g2p, lexicon):
     for name in names:
         result = g2p("--train", lexicon, "--write-model", name)
         assert result.returncode == 1
-        assert "cannot write the model" in result.stdout and name in result.stdout.replace("\\\\", "\\")
+        assert "cannot write the model" in result.stderr and name in result.stderr.replace("\\\\", "\\")
         assert "iteration" not in result.stdout
     assert sorted(os.listdir(g2p.cwd)) == before
 
