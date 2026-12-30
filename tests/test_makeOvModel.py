@@ -4,6 +4,7 @@ import gzip
 import os
 import subprocess
 import sys
+import tempfile
 from xml.etree import ElementTree
 
 import pytest
@@ -34,9 +35,10 @@ def run(tmp_path, released_model):
         command = [sys.executable, "-m", "sequitur_g2p.makeOvModel"]
         if kwargs.get("defaults", True):
             command += ["--lexicon", "lexicon.xml", "--text", "text", "--g2p", released_model]
+        kwargs.pop("defaults", None)
         return subprocess.run(
             command + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            encoding="utf-8", cwd=str(tmp_path), env=env, timeout=300,
+            encoding="utf-8", cwd=str(tmp_path), env=env, timeout=300, **kwargs
         )  # fmt: skip
 
     return run
@@ -163,6 +165,49 @@ def test_xml_lexicon_uses_its_own_encoding(tmp_path, declared, codec):
     # the encoding given by the user is for plain text files
     sample = loadG2PSample(str(path), "iso-8859-15")
     assert sample == [(("и",), ("и",)), (("р", "о", "з"), ("р", "о", "з"))]
+
+
+@pytest.mark.skipif(not os.path.exists("/dev/stdin"), reason="needs /dev/stdin")
+def test_input_from_a_pipe(run, tmp_path, released_model):
+    options = ["--lexicon=/dev/stdin", "--text=text", "--g2p", released_model, "--model-type=flat-hybrid"]
+    result = run(*options, "--write-lexicon=-", "--write-counts=counts", defaults=False, input=LEXICON % "utf-8")
+    assert result.returncode == 0, result.stderr
+    assert "роз" in result.stdout
+
+    options = ["--lexicon=lexicon.xml", "--g2p", released_model, "--write-lm-text=lm"]
+    for text in ("-", "/dev/stdin"):
+        assert run(*options, "--text", text, defaults=False, input=TEXT).returncode == 0
+        # the second output would be empty
+        result = run(*options, "--text", text, "--write-fragments=f", defaults=False, input=TEXT)
+        assert result.returncode == 2
+        assert "requires a regular file" in result.stderr
+
+    with open(os.path.join(str(tmp_path), "text"), encoding="utf-8") as f:
+        result = run(*options, "--text=/dev/stdin", "--write-fragments=f", defaults=False, stdin=f)
+    if sys.platform.startswith("linux"):
+        assert result.returncode == 0
+        assert (tmp_path / "lm").read_text(encoding="utf-8").count("\n") == TEXT.count("\n")
+    else:
+        assert result.returncode == 2
+    assert run(*options, "--text=/dev/null", "--write-fragments=f", defaults=False).returncode == 0
+    assert (tmp_path / "f").read_text() == ""
+
+
+@pytest.mark.skipif(not os.path.isdir("/dev/shm"), reason="Linux only")
+def test_regular_file_in_dev(run, tmp_path, released_model):
+    options = ["--lexicon=lexicon.xml", "--g2p", released_model, "--write-lm-text=lm", "--write-fragments=f"]
+    with tempfile.NamedTemporaryFile(dir="/dev/shm") as f:
+        f.write(TEXT.encode("utf-8"))
+        f.flush()
+        assert run(*options, "--text", f.name, defaults=False).returncode == 0
+    assert (tmp_path / "lm").read_text(encoding="utf-8").count("\n") == TEXT.count("\n")
+
+
+def test_same_input_for_two_options(run, released_model):
+    for text in ["-"] + ["/dev/stdin"] * os.path.exists("/dev/stdin"):
+        result = run("--lexicon=-", "--g2p", released_model, "--write-lm-text=lm", "--text", text, defaults=False)
+        assert result.returncode == 2
+        assert "more than once" in result.stderr
 
 
 def test_xml_lexicon_spelling_variants(tmp_path):

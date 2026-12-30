@@ -59,8 +59,8 @@ from itertools import starmap
 from xml.etree.ElementTree import SubElement
 
 from . import mGramCounts
-from .g2p import loadBlissLexicon, loadXml
-from .misc import gOpenIn, openOut
+from .g2p import entriesFromXmlLexicon, loadBlissLexicon, loadXml
+from .misc import checkInputs, gOpenIn, openOut
 from .modelio import loadModel
 from .sequitur import Segmenter, Translator
 
@@ -341,7 +341,8 @@ def main(options, args):
     encoding = options.encoding
     # 1. load reference lexicon
     print("loading reference lexicon ...")
-    lexicon = loadBlissLexicon(options.lexicon)
+    xmlLexicon = loadXml(options.lexicon)
+    lexicon = entriesFromXmlLexicon(xmlLexicon)
     knownWords = set([orth for orth, phon in lexicon])
 
     # 2. load model for fragmentizing unknown words
@@ -368,7 +369,6 @@ def main(options, args):
     # 3. add fragments to lexicon
     if options.write_lexicon:
         print("creating extended lexicon ...")
-        xmlLexicon = loadXml(options.lexicon)
         if options.model_type == "phonemes":
             changeSyntaticToPhonetic(xmlLexicon)
         else:
@@ -468,6 +468,8 @@ def checkOptions(optparser, options):
     needText = given("write_events", "write_counts", "write_fragments", "write_lm_text")
     if needText and not options.text:
         optparser.error("%s requires --text" % needText[0])
+    # each output reads the text again
+    checkInputs(optparser, [options.lexicon, options.subliminal_lexicon] + [options.text] * len(needText))
 
     needType = given("write_events", "write_counts")
     if needType and not options.model_type:

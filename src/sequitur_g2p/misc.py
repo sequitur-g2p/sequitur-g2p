@@ -260,6 +260,28 @@ def gOpenInBinary(fname):
         return open(fname, "rb")
 
 
+def canBeReadTwice(fname):
+    path = os.path.abspath(fname)
+    if fname == "-":
+        return False
+    if os.devnull in (path, fname.lower()):
+        return True
+    if not sys.platform.startswith("linux") and path.startswith(("/dev/stdin", "/dev/fd/")):
+        # even a regular file continues where the first reader has stopped
+        return False
+    return os.path.isfile(path) or os.path.isdir(path) or not os.path.exists(path)  # the last two fail when opened
+
+
+def checkInputs(optparser, fnames):
+    "Report files that are listed more than once, but would be empty the second time."
+    fnames = [fname for fname in fnames if fname]
+    names = ["/dev/stdin" if fname == "-" else fname for fname in fnames]
+    paths = [os.path.realpath(name) for name in names]  # /dev/stdin and /dev/fd/0 are the same
+    for fname, name, path in zip(fnames, names, paths):
+        if fname == "-" and fnames.count("-") > 1 or paths.count(path) > 1 and not canBeReadTwice(name):
+            optparser.error("%s would have to be read more than once, which requires a regular file" % fname)
+
+
 @contextmanager
 def openOut(fname, encoding=None, binary=False):
     """
