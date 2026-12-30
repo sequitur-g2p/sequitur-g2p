@@ -110,3 +110,7 @@ manylinux-x86_64-image = "manylinux_2_28"
 manylinux-aarch64-image = "manylinux_2_28"
 test-requires = ["pytest"]
 test-command = "pytest {project}/tests"
+
+[tool.cibuildwheel.macos]
+# each kind of Mac can build for both, but Intel cannot run the tests for arm64
+archs = ["x86_64", "arm64"]
