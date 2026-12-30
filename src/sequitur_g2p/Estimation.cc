@@ -333,8 +333,11 @@ class ViterbiAccumulator {
       Graph::EdgeId bestBack = 0;
       for (Graph::IncomingEdgeIterator e = eg->graph_.incomingEdges(*n); e; ++e) {
         LogProbability f = forw_[eg->graph_.source(*e)] * eg->probability_[*e];
-        if (bestProb < f) {
-          bestProb = f;
+        // Take the first edge in any case, as all of them may be impossible.
+        // The score must not get worse than impossible() then: discount
+        // adjustment would be misled by the number of impossible multigrams.
+        if (!bestBack || bestProb < f) {
+          if (bestProb < f) bestProb = f;
           bestBack = *e;
         }
       }
