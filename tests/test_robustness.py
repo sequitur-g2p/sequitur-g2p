@@ -42,6 +42,24 @@ def test_invalid_sequence_model_state(loaded):
 # input checks of the extension
 
 
+@pytest.mark.parametrize(
+    "multigram, error",
+    [
+        (((1,) * 9, (3,)), ValueError),
+        (((3,), (1,) * 9), ValueError),
+        (((-1,), ()), ValueError),
+        (((2**70,), ()), ValueError),
+        ((("a",), ()), TypeError),
+        ((None, ()), TypeError),
+        (((1,), (2,), (3,)), TypeError),
+        (5, TypeError),
+    ],
+)
+def test_bad_multigram(multigram, error):
+    with pytest.raises(error):
+        sequitur_.MultigramInventory().index(multigram)
+
+
 @pytest.mark.parametrize("index", [0, 2, 10**8])
 def test_multigram_index_out_of_range(index):
     inventory = sequitur_.MultigramInventory()
@@ -169,6 +187,27 @@ def test_viterbi_with_impossible_multigrams(loaded):
     assert joint[-1] == loaded.sequitur.term
     viterbi.accumulate(graph, 1.0)
     assert evidence.total() == pytest.approx(3.0)
+
+
+def makeGraph(model):
+    builder = sequitur_.EstimationGraphBuilder()
+    builder.addSizeTemplate(1, 1)
+    builder.setSequenceModel(model.sequitur.inventory, model.sequenceModel)
+    return builder.create([1], [1])
+
+
+def test_invalid_history(loaded):
+    with pytest.raises(ValueError, match="invalid history"):
+        loaded.sequenceModel.historyAsTuple(0)
+
+
+def test_bad_weight(loaded):
+    evidence = sequitur_.EvidenceStore()
+    evidence.setSequenceModel(loaded.sequenceModel)
+    accumulator = sequitur_.Accumulator()
+    accumulator.setTarget(evidence)
+    with pytest.raises((TypeError, ValueError)):
+        accumulator.accumulate(makeGraph(loaded), "much")
 
 
 def test_very_long_word(released_model):
