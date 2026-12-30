@@ -247,9 +247,24 @@ class Accumulator {
     forw_[eg->initial_] = LogProbability::certain();
     for (EstimationGraph::NodeList::const_iterator n = eg->nodesInTopologicalOrder_.begin()+1; n != eg->nodesInTopologicalOrder_.end(); ++n) {
       verify_(*n != eg->initial_);
-      accu_.clear() ;
-      for (Graph::IncomingEdgeIterator e = eg->graph_.incomingEdges(*n); e; ++e)
+      Graph::IncomingEdgeIterator e = eg->graph_.incomingEdges(*n);
+      if (!e) {
+        forw_[*n] = LogProbability::impossible();
+        continue;
+      }
+      Graph::EdgeId firstEdge = *e;
+      LogProbability firstVal = forw_[eg->graph_.source(firstEdge)] * eg->probability_[firstEdge];
+      ++e;
+      if (!e) {
+        forw_[*n] = firstVal;
+        continue;
+      }
+      accu_.clear();
+      accu_.add(firstVal);
+      do {
         accu_.add(forw_[eg->graph_.source(*e)] * eg->probability_[*e]);
+        ++e;
+      } while (e);
       forw_[*n] = accu_.sum();
     }
   }
@@ -258,9 +273,24 @@ class Accumulator {
     bckw_[eg->final_] = LogProbability::certain();
     for (EstimationGraph::NodeList::reverse_iterator n = eg->nodesInTopologicalOrder_.rbegin()+1; n != eg->nodesInTopologicalOrder_.rend(); ++n) {
       verify_(*n != eg->final_);
-      accu_.clear() ;
-      for (Graph::OutgoingEdgeIterator e = eg->graph_.outgoingEdges(*n); e; ++e)
+      Graph::OutgoingEdgeIterator e = eg->graph_.outgoingEdges(*n);
+      if (!e) {
+        bckw_[*n] = LogProbability::impossible();
+        continue;
+      }
+      Graph::EdgeId firstEdge = *e;
+      LogProbability firstVal = bckw_[eg->graph_.target(firstEdge)] * eg->probability_[firstEdge];
+      ++e;
+      if (!e) {
+        bckw_[*n] = firstVal;
+        continue;
+      }
+      accu_.clear();
+      accu_.add(firstVal);
+      do {
         accu_.add(bckw_[eg->graph_.target(*e)] * eg->probability_[*e]);
+        ++e;
+      } while (e);
       bckw_[*n] = accu_.sum();
     }
   }
