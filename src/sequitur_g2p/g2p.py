@@ -219,7 +219,7 @@ def mainTest(translator, testSample, options, output_file, encoding=None):
         supraSegmental = set([".", "'", '"'])
 
         def removeSupraSegmental(phon):
-            return filter(lambda p: p not in supraSegmental, phon)
+            return tuple(p for p in phon if p not in supraSegmental)
 
         evaluator.compareFilter = removeSupraSegmental
     if options.testResult:

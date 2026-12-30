@@ -200,7 +200,7 @@ class Evaluator(Pickled):
         for source in self.sources:
             references = self.references[source]
             if self.compareFilter:
-                references = map(self.compareFilter, references)
+                references = [self.compareFilter(reference) for reference in references]
 
             try:
                 candidate = translator(source)
