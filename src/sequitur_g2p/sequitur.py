@@ -720,7 +720,11 @@ class ModelTemplate:
                 break
             if (self.checkpointInterval) and (misc.cputime() > lastCheckpoint + self.checkpointInterval):
                 context.isConverged = shouldStop
-                self.checkpoint(context)
+                try:
+                    self.checkpoint(context)
+                except Exception as exc:
+                    # better to continue without checkpoint than to lose the training
+                    print("checkpointing failed: %s: %s" % (type(exc).__name__, exc), file=context.log)
                 lastCheckpoint = misc.cputime()
             context.iteration += 1
             misc.reportMemoryUsage()
