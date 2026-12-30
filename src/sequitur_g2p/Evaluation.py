@@ -26,6 +26,7 @@ negligent actions or intended actions or fraudulent concealment.
 """
 
 from . import sequitur_
+from .modelio import Pickled
 
 
 class Result:
@@ -186,7 +187,7 @@ def collateSample(sample):
     return sources, references
 
 
-class Evaluator(object):
+class Evaluator(Pickled):
     resultFile = None
     compareFilter = None
     verboseLog = None

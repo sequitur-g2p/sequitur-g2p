@@ -3,8 +3,10 @@ Damaged or malicious input must be rejected, and long-running processes must
 not lose memory.
 """
 
+import importlib
 import io
 import os
+import pickle
 import subprocess
 import sys
 
@@ -33,6 +35,102 @@ def translator(loaded):
 
 # ---------------------------------------------------------------------------
 # model files
+
+
+class Call:
+    def __init__(self, function, *args):
+        self.call = function, args
+
+    def __reduce__(self):
+        return self.call
+
+
+def writePickle(path, obj, protocol=pickle.HIGHEST_PROTOCOL):
+    with open(str(path), "wb") as f:
+        pickle.dump(obj, f, protocol)
+    return str(path)
+
+
+@pytest.mark.parametrize("load", [modelio.loadModel, modelio.loadCheckpoint])
+@pytest.mark.parametrize("protocol", [0, 2, pickle.HIGHEST_PROTOCOL])
+def test_model_file_cannot_run_code(tmp_path, load, protocol):
+    victim = tmp_path / "victim"
+    fname = writePickle(tmp_path / "model", Call(os.mkdir, str(victim)), protocol)
+    with pytest.raises(pickle.UnpicklingError, match="refusing to load"):
+        load(fname)
+    assert not victim.exists()
+
+
+@pytest.mark.parametrize(
+    "module, name",
+    [
+        ("sequitur", "sys"),
+        ("sequitur", "num.save"),
+        ("sequitur", "sys.modules"),
+        ("sequitur", "saveCheckpoint"),
+        ("sequitur_g2p.sequitur", "sys.exit"),
+        ("sequitur_g2p.misc", "gOpenOut"),
+        ("sequitur", "ModelTemplate"),  # only in checkpoints
+        ("numpy", "save"),
+        ("builtins", "eval"),
+        ("__builtin__", "eval"),
+    ],
+)
+def test_model_file_cannot_refer_to_other_objects(tmp_path, module, name):
+    # protocol 4: two short strings, then STACK_GLOBAL
+    data = b"\x80\x04" + b"".join(b"\x8c" + bytes([len(s)]) + s.encode() for s in (module, name)) + b"\x93."
+    (tmp_path / "model").write_bytes(data)
+    with pytest.raises(pickle.UnpicklingError, match="refusing to load"):
+        modelio.loadModel(str(tmp_path / "model"))
+
+
+@pytest.mark.parametrize("protocol", range(2, pickle.HIGHEST_PROTOCOL + 1))
+def test_all_pickle_protocols_are_accepted(tmp_path, loaded, protocol):
+    model = modelio.loadModel(writePickle(tmp_path / "model", loaded, protocol))
+    assert model.sequenceModel.get() == loaded.sequenceModel.get()
+    assert type(model.discount) is numpy.ndarray and model.discount.flags.writeable
+    assert list(model.discount) == list(loaded.discount)
+
+
+@pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
+def test_arrays_and_numbers(tmp_path, protocol):
+    shared = numpy.array([0.5, 1.5])
+    data = {
+        "nested": [(1, shared), shared, None],
+        "matrix": numpy.arange(6, dtype=">i4").reshape(2, 3),
+        "fortran": numpy.asfortranarray(numpy.arange(6.0).reshape(2, 3)),
+        "empty": numpy.zeros((0, 2)),
+        "scalar": numpy.float64(0.25),
+        "flag": numpy.bool_(True),
+    }
+    result = modelio.loadModel(writePickle(tmp_path / "file", data, protocol))
+    assert result["nested"][0][1] is result["nested"][1]
+    for name in ("matrix", "fortran", "empty"):
+        assert type(result[name]) is numpy.ndarray
+        assert result[name].dtype == data[name].dtype and result[name].shape == data[name].shape
+        assert (result[name] == data[name]).all()
+    assert list(result["nested"][1]) == [0.5, 1.5]
+    assert type(result["scalar"]) is numpy.float64 and result["scalar"] == 0.25
+    assert result["flag"] is numpy.True_ or result["flag"] == True  # noqa: E712
+
+
+@pytest.mark.parametrize("protocol", range(pickle.HIGHEST_PROTOCOL + 1))
+@pytest.mark.parametrize(
+    "obj",
+    [
+        numpy.array([None]),
+        numpy.zeros(1, dtype=[("field", "f8")]),
+        numpy.zeros(1, dtype="V8"),
+        numpy.dtype("O"),
+        Call(numpy.ndarray, (1,)),
+    ],
+    ids=["objects", "structure", "void", "dtype", "constructor"],
+)
+def test_arrays_of_other_things_are_refused(tmp_path, protocol, obj):
+    "They could be used to forge pointers."
+    fname = writePickle(tmp_path / "file", obj, protocol)
+    with pytest.raises((pickle.UnpicklingError, TypeError)):
+        modelio.loadModel(fname)
 
 
 def test_invalid_sequence_model_state(loaded):
@@ -99,6 +197,19 @@ def test_training_survives_failing_checkpoints(tmp_path, lexicon, monkeypatch, c
     assert context.iteration == template.maxIterations
     assert context.bestModel is not None
     assert "checkpointing failed: FileNotFoundError" in capsys.readouterr().out
+
+
+def test_state_of_classes_cannot_be_changed():
+    "pickle calls __setstate__ of the object, or else sets its attributes"
+    for module, names in modelio.CHECKPOINT_CLASSES.items():
+        for name in names:
+            cls = getattr(importlib.import_module("sequitur_g2p." + module), name)
+            with pytest.raises(TypeError):
+                cls.__setstate__((None, {"x": 1}))
+    for value in modelio.FOREIGN_NAMES.values():
+        if value not in (object, "numpy.ndarray"):
+            with pytest.raises((TypeError, pickle.UnpicklingError)):
+                value.__setstate__((None, {"x": 1}))
 
 
 def test_resumed_training_writes_next_to_the_checkpoint(tmp_path, lexicon, monkeypatch):

@@ -25,8 +25,10 @@ commercially. In any case guarantee/warranty shall be limited to gross
 negligent actions or intended actions or fraudulent concealment.
 """
 
+from .modelio import Pickled
 
-class SymbolInventory:
+
+class SymbolInventory(Pickled):
     """
     0 (zero) is __void__ which is used internally as a terminator to
     indicate end of a multigram
