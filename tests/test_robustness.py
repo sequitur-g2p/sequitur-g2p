@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 
+import numpy
 import pytest
 
 from sequitur_g2p import modelio, sequitur, sequitur_
@@ -230,6 +231,26 @@ thread.join()
 
 # ---------------------------------------------------------------------------
 # memory
+
+
+def test_failed_calls_release_their_arguments(loaded):
+    evidence = sequitur_.EvidenceStore()
+    evidence.setSequenceModel(loaded.sequenceModel)
+    accumulator = sequitur_.Accumulator()
+    accumulator.setTarget(evidence)
+    accumulator.accumulate(makeGraph(loaded), 1.0)
+    estimator = evidence.makeSequenceModelEstimator()
+    target = sequitur_.SequenceModel()
+
+    noDiscounts = numpy.zeros(0)
+    badItem = (tuple(range(1, 5)), "a", 0.5)
+    before = sys.getrefcount(noDiscounts), sys.getrefcount(badItem)
+    for i in range(10):
+        with pytest.raises(RuntimeError):
+            estimator.makeSequenceModel(target, 10.0, noDiscounts)
+        with pytest.raises(TypeError):
+            target.set([badItem])
+    assert (sys.getrefcount(noDiscounts), sys.getrefcount(badItem)) == before
 
 
 MEMORY_PROLOGUE = """
