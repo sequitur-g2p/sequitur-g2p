@@ -278,7 +278,7 @@ def mainApply(translator, options, output_file, encoding=None):
 
 def mainApplyWord(translator, options, output_file):
     word = options.applyWord
-    if options.shouldTranspose:
+    if getattr(options, "phoneme_to_phoneme", None) or options.shouldTranspose:
         left = tuple(word.split())
     else:
         left = tuple(word)

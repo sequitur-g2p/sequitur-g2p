@@ -41,3 +41,14 @@ def test_transpose_skips_lines_in_unknown_format(p2g, position):
     assert result.returncode == 0, result.stderr
     assert result.stdout == "w1\ta b\nB AA\tb a\n"
     assert result.stderr.count("unknown format in file:  bad\tAA\tB\n") == 1
+
+
+@pytest.mark.parametrize("word", ["AA B", " AA  B "])
+def test_word_of_phonemes(p2p, word):
+    result = p2p("--word", word)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == word + "\tah p\n", result.stderr
+
+
+def test_word_of_phonemes_transposed(p2g):
+    assert p2g("--word", "AA B").stdout == "AA B\ta b\n"
