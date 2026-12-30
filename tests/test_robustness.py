@@ -73,6 +73,30 @@ def test_translator_works_after_a_failure(translator):
         assert translator(good) == expected
 
 
+def test_viterbi_with_impossible_multigrams(loaded):
+    "Without a development set the back-off weight can be zero."
+    model = sequitur.SequenceModel.SequenceModel()
+    impossible = 1e11
+    model.set([(h, p, impossible if p is None else score) for h, p, score in loaded.sequenceModel.get()])
+    model.setInitAndTerm(loaded.sequitur.term, loaded.sequitur.term)
+    builder = sequitur_.EstimationGraphBuilder()
+    builder.addSizeTemplate(1, 1)
+    builder.setSequenceModel(loaded.sequitur.inventory, model)
+    graph = builder.create([1, 1], [5, 5])
+    evidence = sequitur_.EvidenceStore()
+    evidence.setSequenceModel(model)
+    viterbi = sequitur_.ViterbiAccumulator()
+    viterbi.setTarget(evidence)
+
+    logLik, joint = viterbi.segment(graph)
+    assert logLik == viterbi.logLik(graph) == pytest.approx(-70839641853, abs=1e4)  # impossible, but only once
+    symbol = loaded.sequitur.inventory.symbol
+    assert [symbol(q) for q in joint[:-1]] == [((1,), (5,))] * 2
+    assert joint[-1] == loaded.sequitur.term
+    viterbi.accumulate(graph, 1.0)
+    assert evidence.total() == pytest.approx(3.0)
+
+
 def test_very_long_word(released_model):
     "used to overflow the stack, a small stack shows it earlier"
     script = """
