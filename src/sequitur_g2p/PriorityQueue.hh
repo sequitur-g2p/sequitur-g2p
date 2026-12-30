@@ -194,6 +194,11 @@ struct select2nd
                public:
                TracedHeap() : Precursor() {}
 
+               void clear() {
+                 Precursor::clear();
+                 map_.clear();
+               }
+
                bool contains(const Key &k) const {
                  //  require(key_valid(k)) ;
                  typename Map::const_iterator it(map_.find(k));

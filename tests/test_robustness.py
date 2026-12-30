@@ -19,6 +19,14 @@ def loaded(released_model):
     return modelio.loadModel(released_model)
 
 
+@pytest.fixture
+def translator(loaded):
+    result = sequitur_.Translator()
+    result.setMultigramInventory(loaded.sequitur.inventory)
+    result.setSequenceModel(loaded.sequenceModel)
+    return result
+
+
 # ---------------------------------------------------------------------------
 # search
 
@@ -50,6 +58,19 @@ def test_variants_are_the_same_as_before(loaded, entries):
         # does the choice among those that tie for the last place.
         last = scores[-1] + 1e-4
         assert sorted(p for l, p in actual if l > last) == sorted(p for l, p in expected[word] if l > last)
+
+
+def test_translator_works_after_a_failure(translator):
+    good, bad = [1], [1, 9999]
+    expected = translator(good)
+    for method in (translator, translator.nBestInit):
+        with pytest.raises(RuntimeError, match="translation failed"):
+            method(bad)
+        translator.setStackLimit(0)
+        with pytest.raises(RuntimeError, match="stack size limit exceeded"):
+            method(good)
+        translator.setStackLimit(2**31 - 1)
+        assert translator(good) == expected
 
 
 # ---------------------------------------------------------------------------
@@ -90,6 +111,17 @@ def growth(action, warmUp, n):
 LEAKS = {
     "failed variants": """
 growth(lambda: attempt(translator.nBestInit, [1, 9999]), 1000, 100000)
+""",
+    # every model has its own history addresses, so no search state repeats
+    "search states": """
+state, models = model.sequenceModel.__getstate__(), []
+def action():
+    models.append(sequitur_.SequenceModel())
+    models[-1].setInitAndTerm(state[0], state[1])
+    models[-1].set([item for item in state[2] if not item[0]])
+    translator.setSequenceModel(models[-1])
+    attempt(translator, [1] * 5000 + [9999])
+growth(action, 5, 200)
 """,
 }
 

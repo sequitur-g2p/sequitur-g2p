@@ -589,6 +589,9 @@ class EstimationGraphBuilder :
       NodeDesc initial;
       initial.position.left = initial.position.right = 0;
       initial.history = sequenceModel_->initial();
+      // may contain leftovers, if the previous call ended with an exception
+      nodeStates_.clear();
+      stack_.clear();
       nodeStates_[initial] = greyNode;
       stack_.push_back(DfsStackItem(initial, sizeTemplates_.begin()));
       target_->nodesInTopologicalOrder_.clear();
