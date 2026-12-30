@@ -2,6 +2,7 @@
 
 import io
 import optparse
+import pickle
 import subprocess
 import sys
 
@@ -93,3 +94,27 @@ def test_ramp_up_without_training(g2p, lexicon, model):
     for more in [], ["--model", model]:
         g2p.check(*options, *more)
         assert contents(g2p, "resumed") == pytest.approx(contents(g2p, "expected"))
+
+
+def test_model_instead_of_checkpoint(g2p, model, released_model):
+    for fname in (model, released_model):
+        result = g2p("--resume-from-checkpoint", fname, "--word", "a")
+        assert result.returncode == 1
+        assert "error: " in result.stderr and "it is a model, not a checkpoint" in result.stderr
+        assert "Traceback" not in result.stderr
+
+
+def test_checkpoint_instead_of_model(g2p, lexicon):
+    train(g2p, "--train", lexicon, "-i", 1, "-I", 2, "--write-model", "model")
+    result = g2p("--model", "model-cp0", "--word", "a")
+    assert result.returncode == 1
+    assert "error: " in result.stderr and "it is a checkpoint, not a model" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_other_bad_files(tmp_path):
+    (tmp_path / "text").write_text("no pickle")
+    for load in (modelio.loadModel, modelio.loadCheckpoint):
+        with pytest.raises(pickle.UnpicklingError) as info:
+            load(str(tmp_path / "text"))
+        assert not isinstance(info.value, modelio.WrongKindOfFile)
