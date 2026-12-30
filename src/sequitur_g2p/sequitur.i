@@ -42,17 +42,17 @@ namespace AssertionsPrivate {
     try {
         $action
     } catch (ExistingPythonException) {
-        return NULL;
+        SWIG_fail;
     } catch (PythonException &e) {
         PyErr_SetString(e.type_, e.message_);
-        return NULL;
+        SWIG_fail;
     } catch (const std::exception &e) {
         AssertionsPrivate::stackTrace(std::cerr, 0);
         PyErr_SetString(PyExc_RuntimeError, const_cast<char*>(e.what()));
-        return NULL;
+        SWIG_fail;
     } catch (...) {
         PyErr_SetString(PyExc_RuntimeError, "unspecified exception");
-        return NULL;
+        SWIG_fail;
     }
 }
 

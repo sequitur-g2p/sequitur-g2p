@@ -707,7 +707,8 @@ class SequenceModelEstimator {
 };
 
 SequenceModelEstimator *EvidenceStore::makeSequenceModelEstimator() const {
-  SequenceModelEstimator *sme = new SequenceModelEstimator();
+  require(sequenceModel_);
+  std::unique_ptr<SequenceModelEstimator> sme(new SequenceModelEstimator());
 
   sme->items.clear();
   SequenceModelEstimator::Item item;
@@ -732,7 +733,7 @@ SequenceModelEstimator *EvidenceStore::makeSequenceModelEstimator() const {
   }
 
   sme->init(sequenceModel_);
-  return sme;
+  return sme.release();
 }
 
 void SequenceModelEstimator::makeSequenceModel(
