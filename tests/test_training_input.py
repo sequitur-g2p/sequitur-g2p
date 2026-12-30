@@ -1,6 +1,7 @@
 "Tests of the messages about options and samples that cannot be used for training."
 
 import io
+import os
 
 import pytest
 
@@ -128,3 +129,27 @@ def test_ranges_and_list_give_the_same_model(g2p, lexicon):
     ]
     sizes = [[line for line in output.splitlines() if "model size" in line] for output in outputs]
     assert sizes[0] and sizes[0] == sizes[1]
+
+
+@pytest.mark.parametrize("options", [[], ["--devel", "5%"], ["--initialize-with-counts"]])
+def test_empty_training_sample(g2p, options):
+    with open(g2p.path("empty"), "w"):
+        pass
+    result = g2p("--train", "empty", "--write-model", "new", *options)
+    checkError(result, "the training sample is empty: empty")
+    assert not os.path.exists(g2p.path("new"))
+
+
+def test_nothing_left_for_training(g2p):
+    with open(g2p.path("lexicon"), "w") as f:
+        f.write("ab a b\n")
+    result = g2p("--train", "lexicon", "--devel", "5%", "--write-model", "new")
+    checkError(result, "no training data is left after --devel 5%")
+    assert not os.path.exists(g2p.path("new"))
+
+
+def test_empty_development_sample(g2p, lexicon):
+    with open(g2p.path("empty"), "w"):
+        pass
+    g2p.check("--train", lexicon, "--devel", "empty", "-i", 1, "-I", 2, "--write-model", "new")
+    assert os.path.exists(g2p.path("new"))
