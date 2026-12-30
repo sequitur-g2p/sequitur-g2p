@@ -216,7 +216,21 @@ public:
         return std::isfinite(s) && s > - DBL_MAX;
     }
 
-    LogProbability &operator+=(const LogProbability &o);
+    LogProbability &operator+=(const LogProbability &o) {
+        require_(isValid());
+        require_(o.isValid());
+        BaseType diff = score() - o.score();
+        if (diff > 0) {
+            if (diff < LogProbability::epsilon().score())
+                s = o.score() - StandardMaths<BaseType>::logOnePlusExp(-diff);
+            else
+                s = o.score();
+        } else {
+            if (-diff < LogProbability::epsilon().score())
+                s = score() - StandardMaths<BaseType>::logOnePlusExp(diff);
+        }
+        return *this;
+    }
 
     LogProbability operator*(const LogProbability &o) const {
         require_(isValid());
@@ -371,38 +385,23 @@ inline bool operator!= (const LogProbability &lhs, const LogProbability &rhs) {
     return lhs.score() != rhs.score();
 }
 
-inline LogProbability &LogProbability::operator+=(const LogProbability &o) {
-    require_(isValid());
-    require_(o.isValid());
-    if (score() > o.score()) {
-        if (score() - o.score() < LogProbability::epsilon().score())
-            s = o.score() - StandardMaths<BaseType>::logOnePlusExp(o.score() - score());
-        else
-            s = o.score();
-    } else {
-        if (o.score() - score() < LogProbability::epsilon().score())
-            s = score() - StandardMaths<BaseType>::logOnePlusExp(score() - o.score());
-    }
-    return *this;
-}
 
 inline LogProbability operator+(const LogProbability &lhs, const LogProbability &rhs) {
     require_(lhs.isValid());
     require_(rhs.isValid());
-    if (lhs.score() > rhs.score()) {
-        if (lhs.score() - rhs.score() < LogProbability::epsilon().score())
+    LogProbability::BaseType diff = lhs.score() - rhs.score();
+    if (diff > 0) {
+        if (diff < LogProbability::epsilon().score())
             return LogProbability(
                 rhs.score() -
-                StandardMaths<LogProbability::BaseType>::logOnePlusExp(
-                    rhs.score() - lhs.score()));
+                StandardMaths<LogProbability::BaseType>::logOnePlusExp(-diff));
         else
             return rhs;
     } else {
-        if (rhs.score() - lhs.score() < LogProbability::epsilon().score())
+        if (-diff < LogProbability::epsilon().score())
             return LogProbability(
                 lhs.score() -
-                StandardMaths<LogProbability::BaseType>::logOnePlusExp(
-                    lhs.score() - rhs.score()));
+                StandardMaths<LogProbability::BaseType>::logOnePlusExp(diff));
         else
             return lhs;
     }
