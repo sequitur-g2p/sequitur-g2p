@@ -707,6 +707,10 @@ class ModelTemplate(Pickled):
         while not shouldStop:
             if context.iteration >= self.maxIterations:
                 print("maximum number of iterations reached.", file=context.log)
+                if context.bestModel is None and context.iteration > 0:
+                    # Models are compared only after the minimum number of iterations.
+                    print("using the model of the last iteration", file=context.log)
+                    context.bestModel = context.model
                 break
             print("iteration: %s" % context.iteration, file=context.log)
             try:
