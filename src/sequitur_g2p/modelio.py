@@ -24,6 +24,8 @@ from contextlib import contextmanager
 
 import numpy
 
+from .tool import UsageError
+
 # modules whose classes occur in model files, by their name in the file
 MODEL_MODULES = ("sequitur", "SequenceModel", "symbols")
 
@@ -215,18 +217,28 @@ for _module in ("numpy._core", "numpy.core"):  # numpy 2 and 1
 _lock = threading.Lock()
 
 
+class WrongKindOfFile(UsageError, pickle.UnpicklingError):
+    "a checkpoint instead of a model or the other way round"
+
+
 class ModelUnpickler(pickle.Unpickler):
     "Accepts both the historic and the package-qualified module names."
 
     def __init__(self, file, classes=MODEL_CLASSES, **kwargs):
         super().__init__(file, **kwargs)
         self.classes = classes
+        self.fileName = getattr(file, "name", "file")
         self.usedClasses = set()
         self.hasPendingArrays = False
 
     def find_class(self, module, name):
         prefix = __package__ + "."
         ownModule = module[len(prefix) :] if module.startswith(prefix) else module
+        if ownModule == "sequitur" and not self.usedClasses:  # the first class tells the kind of file
+            if name == "ModelTemplate" and self.classes is MODEL_CLASSES:
+                raise WrongKindOfFile("refusing to load %s: it is a checkpoint, not a model" % self.fileName)
+            if name in ("Model", "MixtureModel") and self.classes is CHECKPOINT_CLASSES:
+                raise WrongKindOfFile("refusing to load %s: it is a model, not a checkpoint" % self.fileName)
         if name in self.classes.get(ownModule, ()):
             cls = super().find_class(prefix + ownModule, name)
             self.usedClasses.add(cls)
