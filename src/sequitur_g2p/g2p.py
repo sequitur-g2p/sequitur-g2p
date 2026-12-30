@@ -85,7 +85,7 @@ def loadBlissLexicon(fname):
     return entriesFromXmlLexicon(loadXml(fname))
 
 
-def entriesFromXmlLexicon(xml):
+def entriesFromXmlLexicon(xml, sort=True):
     pronunciations = pronunciationsFromXmlLexicon(xml)
     result = [
         (orth, phon)
@@ -93,11 +93,12 @@ def entriesFromXmlLexicon(xml):
         if not (orth.startswith("[") and orth.endswith("]"))
         for phon in pronunciations[orth]
     ]
-    result.sort()
+    if sort:
+        result.sort()
     return result
 
 
-def loadG2PSample(fname, encoding=None):
+def loadG2PSample(fname, encoding=None, sortXml=True):
     if fname == "-":
         sample = loadPlainSample(fname, encoding)
     else:
@@ -109,20 +110,50 @@ def loadG2PSample(fname, encoding=None):
             start = start[len(codecs.BOM_UTF8) :]
         if start.startswith((b"<?xml", b"<lexicon")):
             xml = ElementTree(file=io.BytesIO(data))
-            sample = [(tuple(orth), tuple(phon)) for orth, phon in entriesFromXmlLexicon(xml)]
+            sample = [(tuple(orth), tuple(phon)) for orth, phon in entriesFromXmlLexicon(xml, sortXml)]
         else:
             sample = parsePlainSample(io.TextIOWrapper(io.BytesIO(data), encoding=encoding))
     return sample
 
 
+def loadPronunciations(fname, encoding=None):
+    "All pronunciations of each word, in the order of the file."
+    pronunciations = {}
+    for orth, phon in loadG2PSample(fname, encoding, sortXml=False):
+        pronunciations.setdefault(orth, []).append(phon)
+    return pronunciations
+
+
+def pairPronunciations(left, right):
+    "Returns the pairs and the number of pronunciations left over."
+    if len(left) != len(right):
+        # repeated entries are not variants
+        left = list(dict.fromkeys(left))
+        right = list(dict.fromkeys(right))
+    if len(left) == 1:
+        left = left * len(right)
+    elif len(right) == 1:
+        right = right * len(left)
+    return list(dict.fromkeys(zip(left, right))), abs(len(left) - len(right))
+
+
 def loadP2PSample(compfname, encoding=None):
     fnames = compfname.split(":")
     assert len(fnames) == 2
-    left = dict(loadG2PSample(fnames[0], encoding))
-    right = dict(loadG2PSample(fnames[1], encoding))
+    left = loadPronunciations(fnames[0], encoding)
+    right = loadPronunciations(fnames[1], encoding)
     sample = []
-    for w in set(left.keys()) & set(right.keys()):
-        sample.append((left[w], right[w]))
+    nUnpaired = 0
+    for w in left:
+        if w in right:
+            pairs, nLeftOver = pairPronunciations(left[w], right[w])
+            sample.extend(pairs)
+            nUnpaired += nLeftOver
+    nUnmatched = len(left.keys() ^ right.keys())
+    if nUnmatched:
+        print("%s: ignored %d words that are in only one of the lexicons" % (compfname, nUnmatched), file=sys.stderr)
+    if nUnpaired:
+        print("%s: ignored %d pronunciations that could not be paired" % (compfname, nUnpaired), file=sys.stderr)
     return sample
 
 

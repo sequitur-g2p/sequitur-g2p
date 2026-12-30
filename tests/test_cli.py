@@ -203,6 +203,21 @@ def test_evaluation(g2p, model, lexicon):
     assert re.search(r"total string errors:\s+3 ", output)
 
 
+def test_phoneme_to_phoneme(g2p):
+    left = "one a b\ntwo b a\ntwo b b\nthree a\nthree b\nthree a a\nleft a\n"
+    right = "right x\nthree y\nthree x\ntwo y x\none x y\none x x\n"
+    for name, content in (("a.lex", left), ("b.lex", right)):
+        with open(g2p.path(name), "w", encoding="utf-8") as f:
+            f.write(content)
+    files = "a.lex:b.lex"
+    result = g2p("-P", "--train", files, "--devel", files, "--test", files, "-i", 1, "-I", 2)
+    assert result.returncode == 0, result.stderr
+    assert "training sample: 6 + 6 devel" in result.stdout
+    assert "total: 5 strings" in result.stdout
+    for message in ("ignored 2 words", "ignored 1 pronunciations"):
+        assert result.stderr.count("a.lex:b.lex: " + message) == 3
+
+
 def test_missing_arguments(g2p):
     result = g2p()
     assert result.returncode == 1
