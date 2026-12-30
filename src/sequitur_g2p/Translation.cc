@@ -46,10 +46,10 @@ using std::tr1::unordered_map;
 #include "Graph.hh"
 #include "Multigram.hh"
 #include "MultigramGraph.hh"
-#include "PriorityQueue.hh"
 #include "Probability.hh"
 #include "SequenceModel.hh"
 #include "StlPriorityQueue.hh"
+#include "StlTracedPriorityQueue.hh"
 #include "Utility.hh"
 
 class Translator {
@@ -162,7 +162,7 @@ class Translator {
       std::shared_ptr<Trace> trace;
     };
 
-    typedef Core::TracedPriorityQueue<
+    typedef Stl::TracedPriorityQueue<
       Hyp, State,
       Hyp::KeyFunction, Hyp::PriorityFunction,
       State::Hash> Open;
@@ -367,7 +367,7 @@ goalStateReached:
   private:
     typedef HypBase BuildHyp;
     typedef unordered_map<State, Graph::NodeId, State::Hash> StateNodeMap;
-    typedef Core::TracedPriorityQueue<
+    typedef Stl::TracedPriorityQueue<
       BuildHyp, State,
       BuildHyp::KeyFunction, BuildHyp::PriorityFunction,
       State::Hash> OpenNodes;

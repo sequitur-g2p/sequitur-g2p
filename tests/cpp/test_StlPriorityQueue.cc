@@ -1,5 +1,3 @@
-// Compares Stl::PriorityQueue with Core::PriorityQueue.
-#include "PriorityQueue.hh"
 #include "StlPriorityQueue.hh"
 #include "check.hh"
 
@@ -7,6 +5,7 @@
 #include <functional>
 #include <memory>
 #include <random>
+#include <set>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -22,8 +21,7 @@ struct Hyp {
     };
 };
 
-typedef Core::PriorityQueue<Hyp, Hyp::PriorityFunction> OldQueue;
-typedef Stl::PriorityQueue<Hyp, Hyp::PriorityFunction> NewQueue;
+typedef Stl::PriorityQueue<Hyp, Hyp::PriorityFunction> Queue;
 
 static Hyp hyp(int id, double score) {
     Hyp result;
@@ -43,7 +41,6 @@ static bool violatesContract(Function function) {
     return false;
 }
 
-template <class Queue>
 static void testEmpty() {
     Queue queue;
     for (int i = 0; i < 2; ++i) {
@@ -61,7 +58,6 @@ static void testEmpty() {
     }
 }
 
-template <class Queue>
 static void testOrder() {
     const double scores[] = {3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5};
     Queue queue;
@@ -76,65 +72,37 @@ static void testOrder() {
     CHECK(queue.empty());
 }
 
-typedef std::vector<std::pair<double, int> > Items;
-
-// The order of items with equal scores is unspecified, so they are compared as a sorted group.
-// The last group is complete only if the queues have been emptied.
-static void checkSameItems(Items& a, Items& b) {
-    std::sort(a.begin(), a.end());
-    std::sort(b.begin(), b.end());
-    CHECK(a == b);
-    a.clear();
-    b.clear();
-}
-
-// With few different scores there are many ties.
+// Compares the queue with a sorted container.  With few different scores there are many ties,
+// whose order is unspecified.
 static void testRandom(unsigned int seed, int nOperations, unsigned int nScores, unsigned int insertPercent) {
     std::mt19937 random(seed);
-    OldQueue oldQueue;
-    NewQueue newQueue;
-    Items oldItems, newItems;
-    for (int i = 0; i < nOperations; ++i) {
-        const unsigned int operation = random() % 100;
-        if (operation < insertPercent) {
+    Queue queue;
+    std::set<std::pair<double, int> > expected;
+    for (int i = 0; i < nOperations || !expected.empty(); ++i) {
+        // empty the queue at the end
+        if (i < nOperations && random() % 100 < insertPercent) {
             const Hyp next = hyp(i, random() % nScores);
-            oldQueue.insert(next);
-            newQueue.insert(next);
-        } else if (!oldQueue.empty()) {
-            CHECK(newQueue.top().score == oldQueue.top().score);
-            CHECK(*newQueue.top().trace == newQueue.top().id);
-            oldItems.push_back(std::make_pair(oldQueue.top().score, oldQueue.top().id));
-            newItems.push_back(std::make_pair(newQueue.top().score, newQueue.top().id));
-            oldQueue.pop();
-            newQueue.pop();
+            queue.insert(next);
+            expected.insert(std::make_pair(next.score, next.id));
+        } else if (!expected.empty()) {
+            const Hyp& top = queue.top();
+            CHECK(top.score == expected.begin()->first);
+            CHECK(*top.trace == top.id);
+            CHECK(expected.erase(std::make_pair(top.score, top.id)) == 1);
+            queue.pop();
         }
-        CHECK(newQueue.size() == oldQueue.size());
-        CHECK(newQueue.empty() == oldQueue.empty());
-        if (oldQueue.empty())
-            checkSameItems(oldItems, newItems);
         if (random() % 5000 == 0) {
-            oldQueue.clear();
-            newQueue.clear();
-            CHECK(newQueue.empty());
-            // which of several equal items were still in the queue may differ
-            oldItems.clear();
-            newItems.clear();
+            queue.clear();
+            expected.clear();
         }
+        CHECK(queue.size() == expected.size());
+        CHECK(queue.empty() == expected.empty());
     }
-    while (!oldQueue.empty()) {
-        CHECK(newQueue.top().score == oldQueue.top().score);
-        oldItems.push_back(std::make_pair(oldQueue.top().score, oldQueue.top().id));
-        newItems.push_back(std::make_pair(newQueue.top().score, newQueue.top().id));
-        oldQueue.pop();
-        newQueue.pop();
-    }
-    CHECK(newQueue.empty());
-    checkSameItems(oldItems, newItems);
 }
 
 // Items that have left the queue must not be kept alive by it.
 static void testRelease() {
-    NewQueue queue;
+    Queue queue;
     Hyp first = hyp(1, 1.0), second = hyp(2, 2.0);
     queue.insert(first);
     queue.insert(second);
@@ -147,7 +115,7 @@ static void testRelease() {
 }
 
 static void testClearKeepsMemory() {
-    NewQueue queue;
+    Queue queue;
     for (int i = 0; i < 100; ++i)
         queue.insert(hyp(i, i));
     const Hyp* memory = &queue.top();
@@ -159,7 +127,7 @@ static void testClearKeepsMemory() {
 }
 
 static void testInsertOwnItem() {
-    NewQueue queue;
+    Queue queue;
     queue.insert(hyp(1, 1.0));
     for (int i = 0; i < 100; ++i)
         queue.insert(queue.top());
@@ -169,14 +137,14 @@ static void testInsertOwnItem() {
 }
 
 static void testCopyAndMove() {
-    NewQueue queue;
+    Queue queue;
     for (int i = 0; i < 10; ++i)
         queue.insert(hyp(i, i));
-    NewQueue copy(queue);
+    Queue copy(queue);
     queue.pop();
     CHECK(copy.size() == 10 && copy.top().id == 0);
     CHECK(queue.size() == 9 && queue.top().id == 1);
-    NewQueue moved(std::move(copy));
+    Queue moved(std::move(copy));
     CHECK(moved.size() == 10 && moved.top().id == 0);
     queue = moved;
     CHECK(queue.size() == 10 && moved.size() == 10);
@@ -188,14 +156,10 @@ struct ByRank {
 };
 
 static void testPriorityFunction() {
-    Core::PriorityQueue<int> oldQueue;
-    Stl::PriorityQueue<int> newQueue;
-    for (int i : {2, 3, 1}) {
-        oldQueue.insert(i);
-        newQueue.insert(i);
-    }
-    CHECK(oldQueue.top() == 1);
-    CHECK(newQueue.top() == 1);
+    Stl::PriorityQueue<int> queue;
+    for (int i : {2, 3, 1})
+        queue.insert(i);
+    CHECK(queue.top() == 1);
 
     const ByRank byRank = {{2, 0, 1}};
     Stl::PriorityQueue<int, ByRank> ranked(byRank);
@@ -208,10 +172,8 @@ static void testPriorityFunction() {
 }
 
 int main() {
-    testEmpty<OldQueue>();
-    testEmpty<NewQueue>();
-    testOrder<OldQueue>();
-    testOrder<NewQueue>();
+    testEmpty();
+    testOrder();
     testRelease();
     testClearKeepsMemory();
     testInsertOwnItem();
