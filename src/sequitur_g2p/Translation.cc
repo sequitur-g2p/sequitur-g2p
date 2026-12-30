@@ -181,8 +181,9 @@ class Translator {
         std::vector<MultigramIndex> &result)
     {
       require(sequenceModel_);
-      verify(open_.empty());
-      verify(closed_.empty());
+      // may contain leftovers, if the previous call ended with an exception
+      open_.clear();
+      closed_.clear();
       u32 maxStackSize = 0;
 
       Hyp current, next;
@@ -383,8 +384,9 @@ goalStateReached:
   public:
     NBestContext *nBestInit(const Sequence &left) {
       require(sequenceModel_);
-      verify(openNodes_.empty());
-      verify(stateNodes_.empty());
+      // may contain leftovers, if the previous call ended with an exception
+      openNodes_.clear();
+      stateNodes_.clear();
       u32 maxStackSize = 0;
 
       std::unique_ptr<NBestContext> context(new NBestContext(stackLimit_));
