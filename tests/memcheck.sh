@@ -4,6 +4,9 @@
 #   pip install setuptools wheel pytest 'numpy>=2' swig
 #   tests/memcheck.sh [pytest arguments]
 #
+# Known to work in the Docker image python:3.12-bookworm, not with every build
+# of Python. In a container LeakSanitizer needs --cap-add SYS_PTRACE.
+#
 # Installs an instrumented build of the extension into the current environment.
 # Fails on invalid memory access and on leaks that involve the extension.
 set -euo pipefail

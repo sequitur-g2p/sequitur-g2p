@@ -45,13 +45,14 @@ jobs:
   memcheck:
     name: Memory errors and leaks
     runs-on: ubuntu-24.04
+    # With the Python of setup-python not even the known leaks of SWIG are found.
+    container:
+      image: python:3.12-bookworm
+      options: --cap-add SYS_PTRACE
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: '3.12'
       - run: pip install setuptools wheel pytest 'numpy>=2' 'swig==4.4.1'
       - run: tests/memcheck.sh
 
