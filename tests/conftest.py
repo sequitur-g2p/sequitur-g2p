@@ -45,10 +45,9 @@ class G2P:
         return result
 
     def check(self, *args, **kwargs):
-        "Run and require success. Failed iterations do not affect the exit status."
+        "Run and require success."
         result = self(*args, **kwargs)
-        assert result.returncode == 0, result.stderr
-        assert "iteration failed" not in result.stdout, result.stdout + result.stderr
+        assert result.returncode == 0, result.stdout + result.stderr
         return result.stdout
 
     def path(self, name):

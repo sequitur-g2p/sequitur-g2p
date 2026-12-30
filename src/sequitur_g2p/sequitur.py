@@ -294,6 +294,8 @@ class Sample(Pickled):
 
 
 class TrainingContext(Pickled):
+    isFailed = False  # checkpoints of older versions do not have it
+
     def __init__(self):
         self.iteration = 0
         self.isConverged = False
@@ -702,39 +704,53 @@ class ModelTemplate(Pickled):
         return context
 
     def run(self, context):
+        """
+        After an error or Ctrl-C context.isFailed is set, and context.bestModel
+        is the best model of the iterations before, or None.
+        """
         lastCheckpoint = misc.cputime()
         shouldStop = False
-        while not shouldStop:
-            if context.iteration >= self.maxIterations:
-                print("maximum number of iterations reached.", file=context.log)
-                if context.bestModel is None and context.iteration > 0:
-                    # Models are compared only after the minimum number of iterations.
-                    print("using the model of the last iteration", file=context.log)
-                    context.bestModel = context.model
-                break
-            print("iteration: %s" % context.iteration, file=context.log)
-            try:
+        context.isFailed = False
+        try:
+            while not shouldStop:
+                if context.iteration >= self.maxIterations:
+                    print("maximum number of iterations reached.", file=context.log)
+                    if context.bestModel is None and context.iteration > 0:
+                        # Models are compared only after the minimum number of iterations.
+                        print("using the model of the last iteration", file=context.log)
+                        context.bestModel = context.model
+                    break
+                print("iteration: %s" % context.iteration, file=context.log)
                 shouldStop = self.iterate(context)
-            except:
-                import traceback
+                if (self.checkpointInterval) and (misc.cputime() > lastCheckpoint + self.checkpointInterval):
+                    context.isConverged = shouldStop
+                    try:
+                        self.checkpoint(context)
+                    except Exception as exc:
+                        # better to continue without checkpoint than to lose the training
+                        print("checkpointing failed: %s: %s" % (type(exc).__name__, exc), file=context.log)
+                    lastCheckpoint = misc.cputime()
+                context.iteration += 1
+                misc.reportMemoryUsage()
+                print("", file=context.log)
+                context.log.flush()
+        except (Exception, KeyboardInterrupt):
+            import traceback
 
+            context.isFailed = True
+            try:
                 traceback.print_exc()
                 print("iteration failed.", file=context.log)
-                break
-            if (self.checkpointInterval) and (misc.cputime() > lastCheckpoint + self.checkpointInterval):
-                context.isConverged = shouldStop
-                try:
-                    self.checkpoint(context)
-                except Exception as exc:
-                    # better to continue without checkpoint than to lose the training
-                    print("checkpointing failed: %s: %s" % (type(exc).__name__, exc), file=context.log)
-                lastCheckpoint = misc.cputime()
-            context.iteration += 1
-            misc.reportMemoryUsage()
-            print("", file=context.log)
-            context.log.flush()
+            except Exception:
+                pass  # Ctrl-C also ends the reader of a pipe; the model can still be saved
 
     def resume(cls, filename, log=None):
+        return cls.resumeContext(filename, log).bestModel
+
+    resume = classmethod(resume)
+
+    def resumeContext(cls, filename, log=None):
+        "like resume(), but returns the context, which also tells whether the training failed"
         self, context = loadCheckpoint(filename)
         # next to the old one, wherever that has been moved to
         base, ext = re.match(r"(.*?)(?:-cp\d+)?(\.[^./\\]*)?$", filename, re.DOTALL).groups("")
@@ -744,9 +760,9 @@ class ModelTemplate(Pickled):
         context.iteration += 1  # the checkpoint was made at the end of an iteration
         if not context.isConverged:
             self.run(context)
-        return context.bestModel
+        return context
 
-    resume = classmethod(resume)
+    resumeContext = classmethod(resumeContext)
 
     def checkpoint(self, context):
         print("checkpointing", file=context.log)

@@ -103,6 +103,7 @@ class Tool:
         self.loadTestSample = loadTestSample or (lambda: loadSample(options.testSample))
         self.log = log
         self.develSample = []
+        self.trainingFailed = False
 
     def loadSamples(self):
         self.trainSample = self.loadSample(self.options.trainSample)
@@ -184,6 +185,7 @@ class Tool:
         if self.options.shouldInitializeWithCounts:
             template.initializeWithOverlappingCounts(estimationContext)
         template.run(estimationContext)
+        self.trainingFailed = estimationContext.isFailed
         return estimationContext.bestModel
 
     def procureModel(self):
@@ -195,8 +197,11 @@ class Tool:
                 return
 
         if self.options.resume_from_checkpoint:
-            model = ModelTemplate.resume(self.options.resume_from_checkpoint, self.log)
-            self.sequitur = model.sequitur
+            context = ModelTemplate.resumeContext(self.options.resume_from_checkpoint, self.log)
+            self.trainingFailed = context.isFailed
+            model = context.bestModel
+            if model:
+                self.sequitur = model.sequitur
         elif self.options.modelFile:
             model = loadModel(self.options.modelFile)
             self.sequitur = model.sequitur
@@ -204,16 +209,21 @@ class Tool:
             self.sequitur = Sequitur()
             model = None
 
-        if self.options.shouldRampUp:
-            model.rampUp()
+        # do not build on a resumed training that was not completed
+        if not self.trainingFailed:
+            if self.options.shouldRampUp:
+                model.rampUp()
 
-        if self.options.trainSample:
-            model = self.trainModel(model)
-            if not model:
-                print("failed to estimate or load model", file=self.log)
-                return
+            if self.options.trainSample:
+                model = self.trainModel(model)
+                if not model:
+                    print("failed to estimate or load model", file=self.log)
 
         if not model:
+            if self.trainingFailed:
+                print("error: training was not completed, no model was written", file=sys.stderr)
+            if self.trainingFailed or self.options.trainSample:
+                return
             raise UsageError
 
         #       model.sequenceModel.showMostProbable(sys.stdout, model.sequitur.symbol, limit=250)
@@ -223,11 +233,18 @@ class Tool:
 
         if self.options.newModelFile:
             oldSize, newSize = model.strip()
+            saveModel(model, self.options.newModelFile)
             print(
                 "stripped number of multigrams from %d to %d" % (oldSize, newSize),
                 file=self.log,
             )
-            saveModel(model, self.options.newModelFile)
+
+        if self.trainingFailed:
+            if self.options.newModelFile:
+                outcome = "the best model so far was written to %s" % self.options.newModelFile
+            else:
+                outcome = "no model was written"
+            print("error: training was not completed, %s" % outcome, file=sys.stderr)
 
         if self.options.shouldSelfTest:
             if not self.develSample and self.options.develSample and not self.options.develSample.endswith("%"):
