@@ -341,8 +341,8 @@ from sequitur_g2p import g2p, misc, sequitur
 misc.cputime = itertools.count(0, 10**6).__next__
 sys.exit(g2p.cli())
 """
-    command = [sys.executable, "-c", script, "--train", lexicon, "-i", "2", "-I", "4", "--checkpoint", "-n", "a%b"]
-    subprocess.run(command, check=True, cwd=g2p.cwd)
+    options = ["--encoding=utf-8", "--train", lexicon, "-i", "2", "-I", "4", "--checkpoint", "-n", "a%b"]
+    subprocess.run([sys.executable, "-c", script] + options, check=True, cwd=g2p.cwd)
     g2p.check("--resume-from-checkpoint", "a%b-cp1", "--write-model", "resumed")
     models = [modelio.loadModel(g2p.path(name)) for name in ("a%b", "resumed")]
     first, second = [sorted(m.sequenceModel.get(), key=repr) for m in models]
