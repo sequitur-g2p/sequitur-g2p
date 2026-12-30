@@ -74,7 +74,8 @@ sequiturExtension = Extension(
         "-std=c++11",
         "-DNPY_NO_DEPRECATED_API=NPY_1_7_API_VERSION",
         "-pedantic",
-    ],
+    ] + (["-O3", "-ffast-math"] if not os.environ.get("SEQUITUR_NO_OPTIMIZE") else [])
+      + (["-march=native" if os.uname().machine != "arm64" else "-mcpu=native"] if os.environ.get("SEQUITUR_OPTIMIZE_NATIVE") else []),
 )
 
 
