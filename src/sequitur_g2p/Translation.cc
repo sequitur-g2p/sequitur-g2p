@@ -111,6 +111,17 @@ class Translator {
     std::shared_ptr<Trace> back;
     Trace(const std::shared_ptr<Trace> &_b, const MultigramIndex &_q, LogProbability _p) :
       TracebackItem(_q, _p), back(_b) {}
+
+    // Release a long chain in a loop, recursion would overflow the stack.
+    ~Trace() {
+      std::shared_ptr<Trace> item, next;
+      item.swap(back);
+      while (item && item.use_count() == 1) {
+        next.swap(item->back);
+        item.swap(next);
+        next.reset();
+      }
+    }
   };
 
     struct State {

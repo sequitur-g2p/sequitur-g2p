@@ -73,6 +73,24 @@ def test_translator_works_after_a_failure(translator):
         assert translator(good) == expected
 
 
+def test_very_long_word(released_model):
+    "used to overflow the stack, a small stack shows it earlier"
+    script = """
+import sys, threading
+from sequitur_g2p import modelio, sequitur
+translator = sequitur.Translator(modelio.loadModel(sys.argv[1]))
+def run():
+    print(len(translator.firstBest("и" * 100000)[1]))
+threading.stack_size(2**20)
+thread = threading.Thread(target=run)
+thread.start()
+thread.join()
+"""
+    result = subprocess.run([sys.executable, "-X", "utf8", "-c", script, released_model], stdout=subprocess.PIPE)
+    assert result.returncode == 0
+    assert result.stdout.split() == [b"100000"]
+
+
 # ---------------------------------------------------------------------------
 # memory
 
