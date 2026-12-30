@@ -11,7 +11,6 @@ import pytest
 from sequitur_g2p import modelio
 
 
-from sequitur_g2p.modelio import loadModel
 
 
 def parseApplied(output):
@@ -141,10 +140,48 @@ def test_continuous_test_does_not_change_the_model(g2p, lexicon, entries, withDe
         return [float(x) for x in re.findall(r"^LL \w+: (\S+)", output, re.M)]
 
     assert logLikelihoods(observed) == pytest.approx(logLikelihoods(plain), rel=1e-12)
-    plain, observed = loadModel(g2p.path("plain")), loadModel(g2p.path("observed"))
+    plain, observed = modelio.loadModel(g2p.path("plain")), modelio.loadModel(g2p.path("observed"))
     assert observed.sequitur.leftInventory.list == plain.sequitur.leftInventory.list
     assert observed.sequitur.symbols() == plain.sequitur.symbols()
     assert observed.sequenceModel.size() == plain.sequenceModel.size()
+
+
+def test_devel_portion_is_reproducible(g2p, lexicon, monkeypatch):
+    options = ["--train", lexicon, "--devel", "20%", "-i", 1, "-I", 3]
+    outputs = []
+    for hashSeed in "123":
+        monkeypatch.setenv("PYTHONHASHSEED", hashSeed)
+        # Linux also shows the memory usage, which varies
+        outputs.append(re.sub("^memory usage: .*\n", "", g2p.check(*options), flags=re.M))
+    assert "seed 1\n" in outputs[0]
+    assert logLikelihoods(outputs[0])
+    assert outputs[0] == outputs[1] == outputs[2]
+    other = g2p.check(*options, "--seed", 2)
+    assert "seed 2\n" in other
+    assert "training sample: 18 + 5 devel" in other
+    assert logLikelihoods(other) != logLikelihoods(outputs[0])
+
+
+def test_devel_portion_of_phonemes_is_reproducible(g2p, monkeypatch):
+    "The words are read in random order.  Some have the same left side."
+    left = right = ""
+    for word in map("".join, itertools.product("abcd", repeat=3)):
+        a, b, c = [letter * 2 for letter in word]
+        left += " ".join([word, a, b]) + "\n"
+        right += " ".join([word, a, b, c]) + "\n"
+    for name, content in ("left", left), ("right", right):
+        with open(g2p.path(name), "w", encoding="utf-8") as f:
+            f.write(content)
+    models = []
+    for hashSeed in "123":
+        monkeypatch.setenv("PYTHONHASHSEED", hashSeed)
+        output = g2p.check(
+            "--phoneme-to-phoneme", "--train", "left:right", "--devel", "20%", "-i", 1, "-I", 3, "--write-model", "model"
+        )
+        assert "training sample: 48 + 16 devel" in output
+        with open(g2p.path("model"), "rb") as f:
+            models.append(f.read())
+    assert models[0] == models[1] == models[2]
 
 
 def test_apply_from_file_and_stdin(g2p, model, entries, expected):

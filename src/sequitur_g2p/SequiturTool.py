@@ -29,6 +29,7 @@ import ast
 import math
 import optparse
 import os.path
+import random
 import sys
 from collections import defaultdict
 
@@ -67,11 +68,15 @@ def transposeSample(sample):
     return [(right, left) for left, right in sample]
 
 
-def partition_sample(sample, portion=0.1):
+DEFAULT_SEED = 1
+
+
+def partition_sample(sample, portion=0.1, seed=DEFAULT_SEED):
+    "The result depends only on the arguments, not on the order of the sample."
     train_sample = []
     devel_sample = []
     j = 0
-    for i, s in enumerate(group_by_orth(sample)):
+    for i, s in enumerate(group_by_orth(sample, seed)):
         if j / (i + 1) < portion:
             for value in s[1]:
                 devel_sample.append((s[0], value))
@@ -82,18 +87,17 @@ def partition_sample(sample, portion=0.1):
     return train_sample, devel_sample
 
 
-def group_by_orth(sample):
-    import random
-
-    source_values = set()
+def group_by_orth(sample, seed=DEFAULT_SEED):
     mapping = defaultdict(list)
     for s in sample:
-        source_values.add(s[0])
         mapping[s[0]].append(s[1])
-    source_values = list(source_values)
-    random.shuffle(source_values)
-    for s in source_values:
-        yield s, mapping[s]
+    # Only random() is guaranteed to give the same numbers in every version of
+    # Python, shuffle() is not. An integer seed would lose its sign.
+    rng = random.Random(str(seed))
+    order = {s: rng.random() for s in sorted(mapping)}
+    for s in sorted(order, key=order.get):
+        # the order of the training sample affects the model
+        yield s, sorted(mapping[s])
 
 
 class Tool:
@@ -111,7 +115,10 @@ class Tool:
             self.develSample = []
         elif self.options.develSample.endswith("%"):
             portion = float(self.options.develSample.rstrip("% ")) / 100.0
-            self.trainSample, self.develSample = partition_sample(self.trainSample, portion)
+            # programs with their own options may not know the seed
+            seed = getattr(self.options, "seed", DEFAULT_SEED)
+            self.trainSample, self.develSample = partition_sample(self.trainSample, portion, seed)
+            print("devel sample: %s of the training data, seed %d" % (self.options.develSample, seed), file=self.log)
         else:
             self.develSample = self.loadSample(self.options.develSample)
         print(
@@ -309,6 +316,14 @@ def addTrainOptions(optparser):
         dest="develSample",
         help="read held-out training sample from FILE or use N% of the training data",
         metavar="FILE / N%",
+    )
+    optparser.add_option(
+        "--seed",
+        type="int",
+        default=DEFAULT_SEED,
+        help="choose the held-out words of --devel N% depending on the number SEED; "
+        "the same SEED always gives the same words (default: %default)",
+        metavar="SEED",
     )
     optparser.add_option(
         "-x",

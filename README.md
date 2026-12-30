@@ -134,6 +134,11 @@ Here is step-by-step guide to get you started:
 
    ```g2p.py --train train.lex --devel 5% --write-model model-1```
 
+   With `--devel 5%`, 5% of the words are not used for training, but held out
+   to adjust the model. The same words are held out in every run with the same
+   lexicon. To hold out other words add `--seed N` with some number N, and use
+   the same N in all steps below.
+
    This first model will be rather poor because it is only a unigram.
    To create higher order models you need to run g2p.py again:
 
