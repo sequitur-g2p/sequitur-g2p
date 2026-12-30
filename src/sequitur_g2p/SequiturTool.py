@@ -101,6 +101,7 @@ class Tool:
         self.options = options
         self.loadSample = loadSample
         self.log = log
+        self.develSample = []
 
     def loadSamples(self):
         self.trainSample = self.loadSample(self.options.trainSample)
@@ -221,6 +222,8 @@ class Tool:
             saveModel(model, self.options.newModelFile)
 
         if self.options.shouldSelfTest:
+            if not self.develSample and self.options.develSample and not self.options.develSample.endswith("%"):
+                self.develSample = self.loadSample(self.options.develSample)
             print(
                 "warning: --self-test does not treat pronunciation variants correctly",
                 file=self.log,
