@@ -26,7 +26,7 @@
 #ifndef _STL_OBSTACK_HH
 #define _STL_OBSTACK_HH
 
-#include <algorithm> // some users of Core::Obstack rely on getting this from here
+#include <algorithm>
 #include <cstddef>
 #include <type_traits>
 #include <vector>

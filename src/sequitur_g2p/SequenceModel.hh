@@ -30,8 +30,8 @@
 
 #include "Python.hh"
 
-#include "Obstack.hh"
 #include "Probability.hh"
+#include "StlObstack.hh"
 #include "Types.hh"
 #include <string>
 #include <vector>
@@ -172,7 +172,7 @@ struct SequenceModel::InitItem {
 class SequenceModel::InitData {
 private:
     friend class SequenceModel;
-    Core::Obstack<Token> histories;
+    Stl::Obstack<Token> histories;
     std::vector<InitItem> items;
     InitItem ii;
 

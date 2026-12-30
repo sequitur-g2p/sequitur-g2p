@@ -38,6 +38,7 @@ using std::tr1::unordered_multimap;
 using std::tr1::unordered_map;
 #endif
 
+#include <algorithm>
 #include <memory>
 #include <stdexcept>
 

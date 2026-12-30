@@ -1,4 +1,4 @@
-// Stl::Obstack must store the same sequences as Core::Obstack, and never move them.
+// Stl::Obstack must store the sequences correctly, and never move them.
 #include "check.hh"
 
 #include <random>
@@ -7,7 +7,6 @@
 #include <type_traits>
 #include <vector>
 
-#include "Obstack.hh"
 #include "StlObstack.hh"
 
 typedef unsigned int Token;
@@ -26,23 +25,19 @@ static size_t randomLength(std::mt19937 &random) {
 
 static void testRandom(unsigned int seed) {
     std::mt19937 random(seed);
-    Core::Obstack<Token> old;
     Stl::Obstack<Token> stl;
     std::vector<Tokens> expected; // including the final zero
-    std::vector<const Token*> inOld, inStl;
+    std::vector<const Token*> inStl;
 
     for (int step = 0; step < 30000; ++step) {
         const unsigned int action = random() % 10000;
         if (action == 0) {
-            old.clear();
             stl.clear();
             expected.clear();
-            inOld.clear();
             inStl.clear();
         } else if (action < 1000) {
             const Token token = random();
             expected.push_back(Tokens(1, token));
-            inOld.push_back(old.add(token));
             inStl.push_back(stl.add(token));
         } else if (action < 2000 && !expected.empty()) {
             // a part of a sequence that is already stored
@@ -52,22 +47,18 @@ static void testRandom(unsigned int seed) {
             Tokens tokens(expected[source].begin() + begin, expected[source].begin() + end);
             tokens.push_back(0);
             expected.push_back(tokens);
-            inOld.push_back(old.add0(inOld[source] + begin, inOld[source] + end));
             inStl.push_back(stl.add0(inStl[source] + begin, inStl[source] + end));
         } else {
             Tokens tokens(randomLength(random));
             for (size_t i = 0; i < tokens.size(); ++i) tokens[i] = random();
-            inOld.push_back(old.add0(tokens.data(), tokens.data() + tokens.size()));
             inStl.push_back(stl.add0(tokens.data(), tokens.data() + tokens.size()));
             tokens.push_back(0);
             expected.push_back(tokens);
         }
     }
     CHECK(!expected.empty());
-    for (size_t i = 0; i < expected.size(); ++i) {
-        CHECK(Tokens(inOld[i], inOld[i] + expected[i].size()) == expected[i]);
+    for (size_t i = 0; i < expected.size(); ++i)
         CHECK(Tokens(inStl[i], inStl[i] + expected[i].size()) == expected[i]);
-    }
 }
 
 static void testEmptySequences() {
