@@ -297,10 +297,14 @@ def main(options, args):
 
     if options.fakeTranslator:
         translator = MemoryTranslator(loadSample(options.fakeTranslator))
+        status = 0
     else:
-        model = SequiturTool.procureModel(options, loadSample, log_stdout, loadTestSample)
+        trainer = SequiturTool.Tool(options, loadSample, log_stdout, loadTestSample)
+        model = trainer.procureModel()
         if not model:
             return 1
+        # the best model so far is still used below
+        status = 1 if trainer.trainingFailed else 0
         if options.testSample or options.applySample or options.applyWord:
             translator = Translator(model)
             if options.stack_limit:
@@ -319,6 +323,8 @@ def main(options, args):
 
     if options.applyWord:
         mainApplyWord(translator, options, log_stdout)
+
+    return status
 
 
 # ===========================================================================

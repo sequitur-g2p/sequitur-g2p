@@ -349,6 +349,115 @@ sys.exit(g2p.cli())
     assert first == second
 
 
+def runFailing(g2p, failure, *args):
+    "command line tool in which iterations number 2 (of 0, 1, ...) end with the given statement"
+    script = """
+import itertools, signal, sys
+from sequitur_g2p import g2p, misc, sequitur
+signal.signal(signal.SIGINT, signal.default_int_handler)  # it is ignored in background jobs
+misc.cputime = itertools.count(0, 10**6).__next__
+iterate = sequitur.ModelTemplate.iterate
+def failingIterate(self, context):
+    if context.iteration == 2:
+        %s
+    return iterate(self, context)
+sequitur.ModelTemplate.iterate = failingIterate
+sys.exit(g2p.cli())
+"""
+    return subprocess.run(
+        [sys.executable, "-c", script % failure, "--encoding=utf-8"] + [str(a) for a in args],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        encoding="utf-8",
+        cwd=g2p.cwd,
+        timeout=300,
+    )
+
+
+@pytest.mark.parametrize("failure", ["raise MemoryError", "signal.raise_signal(signal.SIGINT)"])
+def test_failed_training_is_reported(g2p, lexicon, failure):
+    options = ["--train", lexicon, "--devel", lexicon, "-i", 1]
+    g2p.check(*options, "-I", 2, "--write-model", "expected")
+    result = runFailing(g2p, failure, *options, "-I", 5, "--write-model", "model", "--self-test", "--word", "a")
+    assert result.returncode == 1
+    assert "iteration failed" in result.stdout
+    assert "training was not completed, the best model so far was written to model" in result.stderr
+    models = [modelio.loadModel(g2p.path(name)) for name in ("expected", "model")]
+    first, second = [sorted(m.sequenceModel.get(), key=repr) for m in models]
+    assert first == second
+    # what else was asked for is done with this model
+    assert "string errors" in result.stdout
+    assert "\na\t" in result.stdout or "failed to convert" in result.stderr
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX pipes")
+def test_failed_training_with_closed_output(g2p, lexicon):
+    "Ctrl-C also ends tee in: g2p.py ... 2>&1 | tee log"
+    replaceOutput = "r, w = os.pipe(); os.close(r); os.dup2(w, 1); os.dup2(w, 2); raise KeyboardInterrupt"
+    result = runFailing(g2p, "import os; " + replaceOutput, "--train", lexicon, "-i", 0, "-I", 5, "--write-model", "model")
+    assert result.returncode != 0
+    assert modelio.loadModel(g2p.path("model"))
+
+
+def test_failed_training_without_a_model(g2p, lexicon):
+    result = runFailing(g2p, "raise MemoryError", "--train", lexicon, "-i", 3, "-I", 5, "--write-model", "model")
+    assert result.returncode == 1
+    assert "training was not completed, no model was written" in result.stderr
+    assert os.listdir(g2p.cwd) == []
+
+
+def test_exit_during_training(g2p, lexicon):
+    result = runFailing(g2p, "sys.exit(7)", "--train", lexicon, "-i", 1, "-I", 5, "--write-model", "model")
+    assert result.returncode == 7
+    assert os.listdir(g2p.cwd) == []
+
+
+@pytest.mark.parametrize("minIterations, outcome", [(1, "written to resumed"), (4, "no model was written")])
+def test_failed_training_after_resuming(g2p, lexicon, minIterations, outcome):
+    options = ["--train", lexicon, "--devel", lexicon, "-i", minIterations, "-I", 5]
+    runFailing(g2p, "raise MemoryError", *options, "--checkpoint", "--write-model", "model")
+    resume = ["--resume-from-checkpoint", "model-cp1", "--write-model", "resumed"]
+    result = runFailing(g2p, "raise MemoryError", *(resume + options))
+    assert result.returncode == 1
+    assert outcome in result.stderr
+    assert "training sample" not in result.stdout  # no new training after the failed one
+    assert os.path.exists(g2p.path("resumed")) == (minIterations == 1)
+    # the checkpoint from before the failure is good
+    g2p.check(*resume)
+
+
+def test_interrupted_checkpoint_keeps_the_model(tmp_path, lexicon, monkeypatch):
+    monkeypatch.setattr(sequitur.misc, "cputime", iter(range(10**6)).__next__)
+    template, context = makeTemplate(lexicon, str(tmp_path / "cp%d"))
+    save = sequitur.saveCheckpoint
+
+    def interrupt(state, fname):
+        if context.iteration == 3:
+            raise KeyboardInterrupt
+        save(state, fname)
+
+    monkeypatch.setattr(sequitur, "saveCheckpoint", interrupt)
+    try:
+        template.run(context)
+    except KeyboardInterrupt:  # would end pytest
+        pytest.fail("the model is lost")
+    assert context.isFailed
+    assert context.bestModel is not None
+    monkeypatch.undo()
+    template.run(context)
+    assert not context.isFailed
+
+
+def test_resuming_a_checkpoint_of_an_older_version(tmp_path, lexicon, monkeypatch):
+    monkeypatch.setattr(sequitur.misc, "cputime", iter(range(10**6)).__next__)
+    template, context = makeTemplate(lexicon, str(tmp_path / "cp%d"))
+    context.isConverged, context.bestModel = True, "best"
+    assert "isFailed" not in vars(context)
+    template.checkpoint(context)
+    context = sequitur.ModelTemplate.resumeContext(str(tmp_path / "cp0"))
+    assert context.bestModel == "best" and not context.isFailed
+
+
 def test_self_test_without_training(g2p, released_model, lexicon):
     assert "string errors" in g2p.check("--model", released_model, "--devel", lexicon, "--self-test")
     assert "without --devel" in g2p.check("--model", released_model, "--self-test")
