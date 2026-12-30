@@ -131,6 +131,11 @@ sys.exit(g2p.cli())
     assert first == second
 
 
+def test_self_test_without_training(g2p, released_model, lexicon):
+    assert "string errors" in g2p.check("--model", released_model, "--devel", lexicon, "--self-test")
+    assert "without --devel" in g2p.check("--model", released_model, "--self-test")
+
+
 # ---------------------------------------------------------------------------
 # input checks of the extension
 
