@@ -497,8 +497,8 @@ class EstimationGraphBuilder :
         return false;
 
       JointMultigram jmg(
-          &left_ [current.position.left ], &left_ [next.position.left ],
-          &right_[current.position.right], &right_[next.position.right]);
+          left_ .data() + current.position.left,  left_ .data() + next.position.left,
+          right_.data() + current.position.right, right_.data() + next.position.right);
 
       switch (multigramEmergence_) {
         case emergeNewMultigrams:
@@ -755,7 +755,7 @@ void SequenceModelEstimator::makeSequenceModel(
   for (GroupStore::const_iterator g = groups.begin(); g != groups.end(); ++g) {
     sequenceModel_->historyAsVector(g->first, history);
     std::reverse(history.begin(), history.end());
-    data.get()->setHistory(&*history.begin(), &*history.end());
+    data->setHistory(history.data(), history.data() + history.size());
 
     if (g->second.backOffWeight != Probability(1.0))
       data->addBackOffWeight(g->second.backOffWeight);

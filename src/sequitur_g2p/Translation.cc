@@ -234,7 +234,7 @@ class Translator {
         LeftMap::const_iterator mi, mi_end;
         for (int le = lb + (int)minLeftLen_;
                  le <= lb + (int)maxLeftLen_ && le <= (int)left.size(); ++le) {
-          Multigram lmg(&left[lb], &left[le]);
+          Multigram lmg(left.data() + lb, left.data() + le);
           for (Core::tie(mi, mi_end) = leftMap_.equal_range(lmg); mi != mi_end; ++mi) {
             next.q = mi->second;
             next.state.pos = le;
@@ -427,7 +427,7 @@ goalStateReached:
         LeftMap::const_iterator mi, mi_end;
         for (int le = lb + (int)minLeftLen_;
                  le <= lb +(int) maxLeftLen_ && le <= (int)left.size(); ++le) {
-          Multigram lmg(&left[lb], &left[le]);
+          Multigram lmg(left.data() + lb, left.data() + le);
           for (Core::tie(mi, mi_end) = leftMap_.equal_range(lmg); mi != mi_end; ++mi) {
             SequenceModel::Token q = mi->second;
             next.state.pos = le;

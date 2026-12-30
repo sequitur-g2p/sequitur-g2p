@@ -451,7 +451,7 @@ void SequenceModel::dump(
 
 
 void SequenceModel::set(InitData *data) {
-  initialize(&*data->items.begin(), &*data->items.end());
+  initialize(data->items.data(), data->items.data() + data->items.size());
 }
 
 
