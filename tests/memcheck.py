@@ -38,7 +38,7 @@ def main(directory):
     print("%d reports, %d problems, %d ignored leaks of SWIG" % (len(reports), len(problems), nIgnored))
     if not nIgnored:
         # These always exist. Without them the leak detection did not work.
-        print("error: leak detection does not work")
+        print("error: leak detection does not work with this build of Python")
         return 1
     return 1 if problems else 0
 
