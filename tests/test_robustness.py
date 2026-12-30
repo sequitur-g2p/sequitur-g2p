@@ -3,6 +3,7 @@ Damaged or malicious input must be rejected, and long-running processes must
 not lose memory.
 """
 
+import io
 import os
 import subprocess
 import sys
@@ -11,6 +12,8 @@ import numpy
 import pytest
 
 from sequitur_g2p import modelio, sequitur, sequitur_
+from sequitur_g2p.g2p import loadPlainSample
+from sequitur_g2p.SequiturTool import OnlineTester
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -37,6 +40,86 @@ def test_invalid_sequence_model_state(loaded):
     for state in [(init, term, tuple(data), {}), (init, term, data, {"this": None})]:
         with pytest.raises(ValueError):
             sequitur.SequenceModel.SequenceModel().__setstate__(state)
+
+
+# ---------------------------------------------------------------------------
+# checkpoints
+
+
+def makeTemplate(lexicon, checkpointFile, observers=()):
+    seq = sequitur.Sequitur()
+    sample = seq.compileSample(loadPlainSample(lexicon, "utf-8"))
+    template = sequitur.ModelTemplate(seq)
+    template.minIterations, template.maxIterations = 2, 5
+    template.checkpointFile = checkpointFile
+    template.checkpointInterval = 1e-9
+    template.observers = list(observers)
+    return template, template.makeContext(sample, sample[:5])
+
+
+@pytest.mark.parametrize(
+    "strategy",
+    [
+        sequitur.DefaultDiscountAdjuster,
+        sequitur.EagerDiscountAdjuster,
+        sequitur.StaticDiscounts,
+        sequitur.FixedDiscounts(numpy.array([0.1])),
+    ],
+    ids=["default", "eager", "static", "fixed"],
+)
+def test_resumed_training_gives_the_same_model(tmp_path, lexicon, monkeypatch, strategy):
+    monkeypatch.setattr(sequitur.misc, "cputime", iter(range(10**6)).__next__)
+    monkeypatch.setattr(sequitur.ModelTemplate, "DiscountAdjustmentStrategy", strategy)
+    observer = OnlineTester("test", loadPlainSample(lexicon, "utf-8")[:3])
+    template, context = makeTemplate(lexicon, str(tmp_path / "cp%d"), [observer])
+    template.run(context)
+    assert not list(tmp_path.glob("*.tmp"))
+
+    log = io.StringIO()
+    resumed = sequitur.ModelTemplate.resume(str(tmp_path / "cp1"), log)
+    assert "iteration: 2" in log.getvalue() and "iteration: 1" not in log.getvalue()
+    assert "ER test:" in log.getvalue()
+    assert sorted(resumed.sequenceModel.get(), key=repr) == sorted(context.bestModel.sequenceModel.get(), key=repr)
+
+
+def test_resuming_a_converged_training_does_not_continue(tmp_path, lexicon, monkeypatch):
+    monkeypatch.setattr(sequitur.misc, "cputime", iter(range(10**6)).__next__)
+    template, context = makeTemplate(lexicon, str(tmp_path / "cp%d"))
+    monkeypatch.setattr(sequitur.ModelTemplate, "iterate", lambda self, context: True)
+    context.bestModel = "best"
+    template.run(context)
+    monkeypatch.setattr(sequitur.ModelTemplate, "iterate", None)
+    assert sequitur.ModelTemplate.resume(str(tmp_path / "cp0")) == "best"
+
+
+def test_resumed_training_writes_next_to_the_checkpoint(tmp_path, lexicon, monkeypatch):
+    monkeypatch.setattr(sequitur.misc, "cputime", iter(range(10**6)).__next__)
+    (tmp_path / "old").mkdir()
+    (tmp_path / "new%d").mkdir()
+    template, context = makeTemplate(lexicon, str(tmp_path / "old" / "m-cp%d.bin"))
+    template.run(context)
+    before = sorted(os.listdir(str(tmp_path / "old")))
+    moved = tmp_path / "new%d" / "m-cp3.bin"
+    (tmp_path / "old" / "m-cp3.bin").rename(moved)
+    sequitur.ModelTemplate.resume(str(moved))
+    assert sorted(os.listdir(str(tmp_path / "new%d"))) == ["m-cp3.bin", "m-cp4.bin"]
+    assert sorted(os.listdir(str(tmp_path / "old"))) == [name for name in before if name != "m-cp3.bin"]
+
+
+def test_checkpoint_and_resume_from_the_command_line(g2p, lexicon):
+    "a percent sign in the file name is allowed"
+    script = """
+import itertools, sys
+from sequitur_g2p import g2p, misc, sequitur
+misc.cputime = itertools.count(0, 10**6).__next__
+sys.exit(g2p.cli())
+"""
+    command = [sys.executable, "-c", script, "--train", lexicon, "-i", "2", "-I", "4", "--checkpoint", "-n", "a%b"]
+    subprocess.run(command, check=True, cwd=g2p.cwd)
+    g2p.check("--resume-from-checkpoint", "a%b-cp1", "--write-model", "resumed")
+    models = [modelio.loadModel(g2p.path(name)) for name in ("a%b", "resumed")]
+    first, second = [sorted(m.sequenceModel.get(), key=repr) for m in models]
+    assert first == second
 
 
 # ---------------------------------------------------------------------------
