@@ -1,5 +1,6 @@
 "End-to-end tests of the command line tool, as described in README.md."
 
+import importlib.metadata
 import itertools
 import os
 import re
@@ -21,6 +22,13 @@ def logLikelihoods(output):
 
 def probabilities(model):
     return {(history, token): value for history, token, value in model.sequenceModel.get()}
+
+
+@pytest.mark.parametrize("module", ["g2p", "makeOvModel"])
+def test_version_is_the_one_of_the_package(module):
+    command = [sys.executable, "-m", "sequitur_g2p." + module, "--version"]
+    output = subprocess.run(command, stdout=subprocess.PIPE, encoding="utf-8", check=True).stdout
+    assert output.split()[-1] == importlib.metadata.version("sequitur-g2p")
 
 
 def test_help(g2p):

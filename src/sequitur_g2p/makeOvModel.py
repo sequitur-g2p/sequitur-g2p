@@ -58,7 +58,7 @@ import sys
 from itertools import starmap
 from xml.etree.ElementTree import SubElement
 
-from . import mGramCounts
+from . import mGramCounts, tool
 from .g2p import entriesFromXmlLexicon, loadBlissLexicon, loadXml
 from .misc import checkInputs, gOpenIn, openOut
 from .modelio import loadModel
@@ -486,7 +486,7 @@ def checkOptions(optparser, options):
 def cli():
     import optparse
 
-    optparser = optparse.OptionParser(usage="%prog [OPTION]...\n" + __doc__, version="%prog " + __version__)
+    optparser = optparse.OptionParser(usage="%prog [OPTION]...\n" + __doc__, version="%prog " + tool.packageVersion())
     optparser.add_option(
         "-e",
         "--encoding",

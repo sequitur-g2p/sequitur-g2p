@@ -372,7 +372,7 @@ def cli():
 
     optparser = optparse.OptionParser(
         usage="%prog [OPTION]...\n" + str(__doc__),
-        version="%prog " + __version__,
+        version="%prog " + tool.packageVersion(),
     )
     tool.addOptions(optparser)
     SequiturTool.addTrainOptions(optparser)
