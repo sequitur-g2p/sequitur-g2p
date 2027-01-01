@@ -6,50 +6,46 @@ Unreleased:
   error
 - models of earlier releases can still be used; the models of this one can also
   be read by 1.0.1668.30, but not by older releases that use NumPy 1
-
-New:
-- supports Python 3.13, 3.14 and 3.15, and SWIG up to 4.5
-- wheels for Linux on ARM
-- the Python modules are now in the package sequitur_g2p; the old names, such as
-  "import sequitur", still work, but are deprecated
-- the command g2p, which is the same as g2p.py
-- makeOvModel is installed, and works with Python 3
-- XML lexicons can be read again
-
-Changes to be aware of:
-- the wheels for Linux need glibc 2.28 or later instead of 2.17
-- --devel N% holds out the same words in every run; use --seed to get others
-- the exit status is 1 if the training failed or was interrupted, even though
-  the best model so far is written
-- arguments that belong to no option are an error
-- --self-test works without --train, and is an error without --devel
-- with --phoneme-to-phoneme, the phonemes of --word must be separated by spaces,
-  and the training uses all pronunciation variants
-- with --transpose --fake, the lexicon is transposed like a model
-- pronunciation variants of equal probability may come in another order
-- --version shows the version of the package
-- the option --psyco is gone
-- programs that call g2p.loadG2PSample() must pass the encoding, because
-  g2p.defaultEncoding is no longer used
-
-Security:
-- model files and checkpoints can no longer run commands when they are loaded
-- damaged model files are reported, instead of crashing the program
-
-Training:
-- checkpoints and --resume-from-checkpoint work, and lead to the same model as
-  training without interruption
-- a model is not lost when training ends right after --min-iterations; whether
-  it can be written is checked before the training, and a failure while writing
-  keeps the previous file
-- --continuous-test no longer influences the model
-- lexicons are read completely from pipes
-- --fixed-discount, --test-segmental, --profile and --resource-usage work again
-
-Applying models:
-- fixed memory leaks
-- fixed crashes with very long words
-- one failing word or a malformed line no longer affects the following words
+- new:
+  - supports Python 3.13, 3.14 and 3.15, and SWIG up to 4.5
+  - wheels for Linux on ARM
+  - the Python modules are now in the package sequitur_g2p; the old names, such
+    as "import sequitur", still work, but are deprecated
+  - the command g2p, which is the same as g2p.py
+  - makeOvModel is installed, and works with Python 3
+  - XML lexicons can be read again
+- changes to be aware of:
+  - the wheels for Linux need glibc 2.28 or later instead of 2.17
+  - --devel N% holds out the same words in every run; use --seed to get others
+  - the exit status is 1 if the training failed or was interrupted, even though
+    the best model so far is written
+  - arguments that belong to no option are an error
+  - --self-test works without --train, and is an error without --devel
+  - with --phoneme-to-phoneme, the phonemes of --word must be separated by
+    spaces, and the training uses all pronunciation variants
+  - with --transpose --fake, the lexicon is transposed like a model
+  - pronunciation variants of equal probability may come in another order
+  - --version shows the version of the package
+  - the option --psyco is gone
+  - programs that call g2p.loadG2PSample() must pass the encoding, because
+    g2p.defaultEncoding is no longer used
+- security:
+  - model files and checkpoints can no longer run commands when they are loaded
+  - damaged model files are reported, instead of crashing the program
+- training:
+  - checkpoints and --resume-from-checkpoint work, and lead to the same model as
+    training without interruption
+  - a model is not lost when training ends right after --min-iterations; whether
+    it can be written is checked before the training, and a failure while
+    writing keeps the previous file
+  - --continuous-test no longer influences the model
+  - lexicons are read completely from pipes
+  - --fixed-discount, --test-segmental, --profile and --resource-usage work
+    again
+- applying models:
+  - fixed memory leaks
+  - fixed crashes with very long words
+  - one failing word or a malformed line no longer affects the following words
 
 2011-08-03:
 - third public release
