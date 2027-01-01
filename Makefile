@@ -21,10 +21,10 @@ install: build
 
 clean:
 	rm -f *~
-	rm -rf build dist sequitur_g2p.egg-info
+	rm -rf build dist src/sequitur_g2p.egg-info
 	rm -f *.pyc
 	rm -f SparseVector.c
-	rm -f sequitur_.py sequitur_wrap.cpp
+	rm -f src/sequitur_g2p/sequitur_.py src/sequitur_g2p/sequitur_wrap.cpp src/sequitur_g2p/_sequitur_*.so
 
 # ---------------------------------------------------------------------------
 
