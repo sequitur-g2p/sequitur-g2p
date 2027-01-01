@@ -1,4 +1,4 @@
-[![Build Status](https://travis-ci.com/sequitur-g2p/sequitur-g2p.svg?branch=master)](https://travis-ci.com/sequitur-g2p/sequitur-g2p)
+[![Build Status](https://github.com/sequitur-g2p/sequitur-g2p/actions/workflows/pypi.yml/badge.svg?branch=master)](https://github.com/sequitur-g2p/sequitur-g2p/actions/workflows/pypi.yml?query=branch%3Amaster)
 Sequitur G2P
 ============
 
