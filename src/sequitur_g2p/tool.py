@@ -30,6 +30,15 @@ class UsageError(RuntimeError):
     "The options do not make sense.  The message, if there is one, is shown to the user."
 
 
+def packageVersion():
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        return version("sequitur-g2p")
+    except PackageNotFoundError:  # not installed, e.g. only on PYTHONPATH
+        return "(unknown version)"
+
+
 def addOptions(optparser):
     optparser.add_option(
         "-p",
