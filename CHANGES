@@ -1,4 +1,4 @@
-Unreleased:
+2027-01-02: 1.0.1668.31
 - training works again: with 1.0.1668.30 it usually stopped after a few
   iterations with an error about "thisown"; models trained with that version and
   a small --min-iterations may be poor and should be trained again

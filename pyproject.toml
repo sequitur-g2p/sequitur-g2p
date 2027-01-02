@@ -1,6 +1,6 @@
 [project]
 name = "sequitur-g2p"
-version = "1.0.1668.30"
+version = "1.0.1668.31"
 description = "sequence and joint-sequence modelling tool for g2p"
 readme = "README.md"
 authors = [
